@@ -1,7 +1,6 @@
 --[[
 PEAKX MODDED LIBRARY
 ]]
-
 local a a={cache={}, load=function(b)if not a.cache[b]then a.cache[b]={c=a[b]()}end return a.cache[b].c end}do function a.a()local b=(cloneref or clonereference or function(b)return b end)
 
 local d=b(game:GetService"ReplicatedStorage":WaitForChild("GetIcons",99999):InvokeServer())
@@ -3756,8 +3755,8 @@ for ax in string.gmatch(aw.."\n","(.-)\n")do
 ax=string.gsub(ax,"^%s*(.-)%s*$","%1")
 if ax~=""then
 av=av+1
-if string.sub(ax,1,#"â€¢")~="â€¢"then
-ax="â€¢ "..ax
+if string.sub(ax,1,#"•")~="•"then
+ax="• "..ax
 end
 
 ac("TextLabel",{
@@ -14270,7 +14269,199 @@ end
 
 
 return au
-end end end
+end end function a.ab()
+
+local aa=a.load'c'
+local ad=aa.New
+local ae=aa.Tween
+
+local ag={}
+
+local ai=270
+local aj=84
+local ak=16
+local al=32
+local am=0.86
+
+
+
+function ag.new(an,ao)
+local ap={
+Title=tostring(an.Title or"UI Library"),
+Icon=an.Icon,
+Text=an.Text or"Loading...",
+MinTime=tonumber(an.MinTime)or 1,
+StartedAt=os.clock(),
+Closing=false,
+Closed=false,
+UIElements={},
+}
+
+local aq
+if type(ap.Icon)=="string"and ap.Icon~=""then
+
+local ar,as=pcall(
+aa.Image,
+ap.Icon,
+ap.Title..":"..ap.Icon,
+0,
+nil,
+"Intro",
+true,
+an.IconThemed
+)
+if ar and as then
+aq=as
+aq.Size=UDim2.new(0,al,0,al)
+aq.Position=UDim2.new(0,ak,0,ak)
+end
+end
+
+local ar=aq and(ak+al+12)or ak
+
+local as=ad("TextLabel",{
+Text=ap.Title,
+FontFace=Font.new(aa.Font,Enum.FontWeight.SemiBold),
+TextSize=16,
+TextXAlignment="Left",
+TextTruncate="AtEnd",
+BackgroundTransparency=1,
+Size=UDim2.new(1,-ar-ak,0,18),
+Position=UDim2.new(0,ar,0,ak-1),
+ThemeTag={
+TextColor3="Text",
+},
+})
+
+local at=ad("TextLabel",{
+Text=ap.Text,
+FontFace=Font.new(aa.Font,Enum.FontWeight.Medium),
+TextSize=13,
+TextTransparency=0.45,
+TextXAlignment="Left",
+TextTruncate="AtEnd",
+BackgroundTransparency=1,
+Size=UDim2.new(1,-ar-ak,0,15),
+Position=UDim2.new(0,ar,0,ak+18),
+ThemeTag={
+TextColor3="Text",
+},
+})
+
+local au=ad("Frame",{
+Size=UDim2.new(0,0,1,0),
+BackgroundColor3=Color3.new(1,1,1),
+BorderSizePixel=0,
+},{
+ad("UICorner",{
+CornerRadius=UDim.new(1,0),
+}),
+})
+
+local av=ad("Frame",{
+Size=UDim2.new(1,-ak*2,0,4),
+Position=UDim2.new(0,ak,1,-ak),
+AnchorPoint=Vector2.new(0,1),
+BackgroundColor3=Color3.new(1,1,1),
+BackgroundTransparency=0.88,
+BorderSizePixel=0,
+},{
+ad("UICorner",{
+CornerRadius=UDim.new(1,0),
+}),
+au,
+})
+
+local aw=ad("CanvasGroup",{
+Size=UDim2.new(1,0,1,0),
+GroupTransparency=1,
+BorderSizePixel=0,
+ThemeTag={
+BackgroundColor3="PopupBackground",
+},
+},{
+ad("UICorner",{
+CornerRadius=UDim.new(0,16),
+}),
+aq or false,
+as,
+at,
+av,
+})
+
+local ax=ad("UIStroke",{
+Color=Color3.new(1,1,1),
+Thickness=1,
+Transparency=1,
+})
+
+local ay=ad("UIScale",{
+Scale=0.94,
+})
+
+local az=ad("Frame",{
+Name="Intro",
+Size=UDim2.new(0,ai,0,aj),
+Position=UDim2.new(0.5,0,0.5,0),
+AnchorPoint=Vector2.new(0.5,0.5),
+BackgroundTransparency=1,
+ZIndex=10000,
+Parent=ao,
+},{
+ad("UICorner",{
+CornerRadius=UDim.new(0,16),
+}),
+ax,
+ay,
+aw,
+})
+
+ap.UIElements.Main=az
+
+ae(aw,0.2,{GroupTransparency=0},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
+ae(ax,0.2,{Transparency=am},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
+ae(ay,0.35,{Scale=1},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
+
+
+ae(au,math.max(ap.MinTime,0.4),{
+Size=UDim2.new(0.8,0,1,0),
+},Enum.EasingStyle.Quad,Enum.EasingDirection.Out):Play()
+
+function ap.Close(aA)
+if ap.Closing then
+while not ap.Closed do
+task.wait()
+end
+return
+end
+ap.Closing=true
+
+local aB=ap.MinTime-(os.clock()-ap.StartedAt)
+if aB>0 then
+task.wait(aB)
+end
+
+ae(au,0.2,{Size=UDim2.new(1,0,1,0)},Enum.EasingStyle.Quad,Enum.EasingDirection.Out):Play()
+task.wait(0.25)
+
+ae(aw,0.2,{GroupTransparency=1},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
+ae(ax,0.2,{Transparency=1},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
+ae(ay,0.2,{Scale=0.96},Enum.EasingStyle.Quint,Enum.EasingDirection.Out):Play()
+task.wait(0.22)
+
+ap:Destroy()
+end
+
+function ap.Destroy(aA)
+ap.Closing=true
+ap.Closed=true
+az:Destroy()
+end
+
+return ap
+end
+
+return ag end end
 
 local aa={
 Window=nil,
@@ -14542,7 +14733,40 @@ an.Themes=aa.Themes
 aa:SetTheme"Dark"
 aa:SetLanguage(an.Language)
 
-function aa.CreateWindow(au,av)
+
+local function GetUpdateSeenPath(au)
+local av=tostring(au.Folder or au.Title or"UI Library"):gsub("[^%w%-_ ]","_")
+return"WindUI/"..av,"WindUI/"..av.."/.last-update"
+end
+
+local function WasUpdateSeen(au)
+local av=au.UpdateDialog
+if av.ShowOnce==false or not av.Version then
+return false
+end
+
+local aw,ax=pcall(function()local
+aw, ax=GetUpdateSeenPath(au)
+return isfile(ax)and readfile(ax)==tostring(av.Version)
+end)
+return aw and ax
+end
+
+local function MarkUpdateSeen(au)
+if not au.UpdateDialog.Version then
+return
+end
+
+pcall(function()
+local av,aw=GetUpdateSeenPath(au)
+if not isfolder(av)then
+makefolder(av)
+end
+writefile(aw,tostring(au.UpdateDialog.Version))
+end)
+end
+
+local function CreateWindowWithIntro(au,av)
 local aw=a.load'aa'
 
 if not aj:IsStudio()and writefile then
@@ -14551,9 +14775,9 @@ makefolder"WindUI"
 end
 end
 
-av.WindUI=aa
-av.Window=aa.Window
-av.Parent=aa.ScreenGui.Window
+au.WindUI=aa
+au.Window=aa.Window
+au.Parent=aa.ScreenGui.Window
 
 if aa.Window then
 warn"You cannot create more than one window"
@@ -14562,34 +14786,59 @@ end
 
 local ax=true
 
-local ay=aa.Themes[av.Theme or"Dark"]
+local ay=aa.Themes[au.Theme or"Dark"]
 
 
 an.SetTheme(ay)
 
-local az=gethwid or function()
+local az=au.Intro
+if az==true then
+az={}
+end
+if type(az)=="table"and az.Enabled~=false then
+av.Intro=a.load'ab'.new({
+Title=az.Title or au.Title,
+Icon=az.Icon or au.Icon,
+IconThemed=au.IconThemed,
+Text=az.Text,
+MinTime=az.MinTime,
+},aa.ScreenGui.Popups)
+
+
+task.wait(0.1)
+end
+
+local function CloseIntro()
+if av.Intro then
+av.Intro:Close()
+av.Intro=nil
+end
+end
+
+local aA=gethwid or function()
 return ag.LocalPlayer.UserId
 end
 
-local aA=az()
+local aB=aA()
 
-if av.KeySystem then
+if au.KeySystem then
 ax=false
 
 local function loadKeysystem()
-am.new(av,aA,function(aB)
-ax=aB
+CloseIntro()
+am.new(au,aB,function(b)
+ax=b
 end)
 end
 
-local aB="WindUI/"..(av.Folder or"Temp").."/"..aA..".key"
+local b="WindUI/"..(au.Folder or"Temp").."/"..aB..".key"
 
-if av.KeySystem.KeyValidator then
-if av.KeySystem.SaveKey and isfile(aB)then
-local b=readfile(aB)
-local d=av.KeySystem.KeyValidator(b)
+if au.KeySystem.KeyValidator then
+if au.KeySystem.SaveKey and isfile(b)then
+local d=readfile(b)
+local f=au.KeySystem.KeyValidator(d)
 
-if d then
+if f then
 ax=true
 else
 loadKeysystem()
@@ -14597,13 +14846,13 @@ end
 else
 loadKeysystem()
 end
-elseif not av.KeySystem.API then
-if av.KeySystem.SaveKey and isfile(aB)then
-local b=readfile(aB)
-local d=(type(av.KeySystem.Key)=="table")and table.find(av.KeySystem.Key,b)
-or tostring(av.KeySystem.Key)==tostring(b)
+elseif not au.KeySystem.API then
+if au.KeySystem.SaveKey and isfile(b)then
+local d=readfile(b)
+local f=(type(au.KeySystem.Key)=="table")and table.find(au.KeySystem.Key,d)
+or tostring(au.KeySystem.Key)==tostring(d)
 
-if d then
+if f then
 ax=true
 else
 loadKeysystem()
@@ -14612,29 +14861,29 @@ else
 loadKeysystem()
 end
 else
-if isfile(aB)then
-local b=readfile(aB)
-local d=false
+if isfile(b)then
+local d=readfile(b)
+local f=false
 
-for f,g in next,av.KeySystem.API do
-local h=aa.Services[g.Type]
-if h then
-local i={}
-for l,m in next,h.Args do
-table.insert(i,g[m])
+for g,h in next,au.KeySystem.API do
+local i=aa.Services[h.Type]
+if i then
+local l={}
+for m,p in next,i.Args do
+table.insert(l,h[p])
 end
 
-local l=h.New(table.unpack(i))
-local m=l.Verify(b)
-if m then
-d=true
+local m=i.New(table.unpack(l))
+local p=m.Verify(d)
+if p then
+f=true
 break
 end
 end
 end
 
-ax=d
-if not d then
+ax=f
+if not f then
 loadKeysystem()
 end
 else
@@ -14647,23 +14896,37 @@ task.wait()
 until ax
 end
 
-local aB=av.UpdateDialog
-if type(aB)=="table"and aB.Enabled then
-local b=false
+au.OpenOnCreate=false
+
+
+local b
+local d
+if av.Intro then
+b=aw(au)
+b.UIElements.Main.Visible=false
+d=b.ToggleKey
+b.ToggleKey=nil
+CloseIntro()
+end
+
+local f=au.UpdateDialog
+if type(f)=="table"and f.Enabled and not WasUpdateSeen(au)then
+local g=false
 
 aa:Popup{
-Title=aB.Title or"Update",
-Version=aB.Version,
-Icon=aB.Icon or av.Icon,
-Content=aB.Description,
+Title=f.Title or"Update",
+Version=f.Version,
+Icon=f.Icon or au.Icon,
+Content=f.Description,
 BulletPoints=true,
 Buttons={
 {
-Title=aB.ButtonText or"Thanks!",
+Title=f.ButtonText or"Thanks!",
 Variant="Primary",
 Callback=function()
+MarkUpdateSeen(au)
 task.delay(0.2,function()
-b=true
+g=true
 end)
 end,
 },
@@ -14672,16 +14935,19 @@ end,
 
 repeat
 task.wait()
-until b
+until g
 end
 
-av.OpenOnCreate=false
-local b=aw(av)
-aa.Transparent=av.Transparent
+if b then
+b.ToggleKey=d
+else
+b=aw(au)
+end
+aa.Transparent=au.Transparent
 aa.Window=b
 b:Open()
 
-if av.Acrylic then
+if au.Acrylic then
 ap.init()
 end
 
@@ -14698,6 +14964,21 @@ end
 
 
 return b
+end
+
+function aa.CreateWindow(au,av)
+local aw={}
+local ax,ay=pcall(CreateWindowWithIntro,av,aw)
+
+if not ax then
+
+if aw.Intro then
+aw.Intro:Destroy()
+end
+error(ay,0)
+end
+
+return ay
 end
 
 return aa

@@ -268,7 +268,40 @@ Creator.Themes = WindUI.Themes
 WindUI:SetTheme("Dark")
 WindUI:SetLanguage(Creator.Language)
 
-function WindUI:CreateWindow(Config)
+-- Remembers the last update shown, so each version's dialog appears only once.
+local function GetUpdateSeenPath(Config)
+	local Name = tostring(Config.Folder or Config.Title or "UI Library"):gsub("[^%w%-_ ]", "_")
+	return "WindUI/" .. Name, "WindUI/" .. Name .. "/.last-update"
+end
+
+local function WasUpdateSeen(Config)
+	local UpdateDialog = Config.UpdateDialog
+	if UpdateDialog.ShowOnce == false or not UpdateDialog.Version then
+		return false
+	end
+
+	local Success, Seen = pcall(function()
+		local _, Path = GetUpdateSeenPath(Config)
+		return isfile(Path) and readfile(Path) == tostring(UpdateDialog.Version)
+	end)
+	return Success and Seen
+end
+
+local function MarkUpdateSeen(Config)
+	if not Config.UpdateDialog.Version then
+		return
+	end
+
+	pcall(function()
+		local Folder, Path = GetUpdateSeenPath(Config)
+		if not isfolder(Folder) then
+			makefolder(Folder)
+		end
+		writefile(Path, tostring(Config.UpdateDialog.Version))
+	end)
+end
+
+local function CreateWindowWithIntro(Config, State)
 	local CreateWindow = require("src/components/window/Init")
 
 	if not RunService:IsStudio() and writefile then
@@ -293,6 +326,30 @@ function WindUI:CreateWindow(Config)
 	--WindUI.Theme = Theme
 	Creator.SetTheme(Theme)
 
+	local IntroConfig = Config.Intro
+	if IntroConfig == true then
+		IntroConfig = {}
+	end
+	if type(IntroConfig) == "table" and IntroConfig.Enabled ~= false then
+		State.Intro = require("src/components/Intro").new({
+			Title = IntroConfig.Title or Config.Title,
+			Icon = IntroConfig.Icon or Config.Icon,
+			IconThemed = Config.IconThemed,
+			Text = IntroConfig.Text,
+			MinTime = IntroConfig.MinTime,
+		}, WindUI.ScreenGui.Popups)
+
+		-- Let the intro reach the screen before any heavy work blocks the frame.
+		task.wait(0.1)
+	end
+
+	local function CloseIntro()
+		if State.Intro then
+			State.Intro:Close()
+			State.Intro = nil
+		end
+	end
+
 	local hwid = gethwid or function()
 		return Players.LocalPlayer.UserId
 	end
@@ -303,6 +360,7 @@ function WindUI:CreateWindow(Config)
 		CanLoadWindow = false
 
 		local function loadKeysystem()
+			CloseIntro()
 			KeySystem.new(Config, Filename, function(c)
 				CanLoadWindow = c
 			end)
@@ -373,8 +431,21 @@ function WindUI:CreateWindow(Config)
 		until CanLoadWindow
 	end
 
+	Config.OpenOnCreate = false
+
+	-- With an intro on screen, build the window hidden behind it.
+	local Window
+	local ToggleKey
+	if State.Intro then
+		Window = CreateWindow(Config)
+		Window.UIElements.Main.Visible = false
+		ToggleKey = Window.ToggleKey
+		Window.ToggleKey = nil
+		CloseIntro()
+	end
+
 	local UpdateDialog = Config.UpdateDialog
-	if type(UpdateDialog) == "table" and UpdateDialog.Enabled then
+	if type(UpdateDialog) == "table" and UpdateDialog.Enabled and not WasUpdateSeen(Config) then
 		local UpdateDialogClosed = false
 
 		WindUI:Popup({
@@ -388,6 +459,7 @@ function WindUI:CreateWindow(Config)
 					Title = UpdateDialog.ButtonText or "Thanks!",
 					Variant = "Primary",
 					Callback = function()
+						MarkUpdateSeen(Config)
 						task.delay(0.2, function()
 							UpdateDialogClosed = true
 						end)
@@ -401,8 +473,11 @@ function WindUI:CreateWindow(Config)
 		until UpdateDialogClosed
 	end
 
-	Config.OpenOnCreate = false
-	local Window = CreateWindow(Config)
+	if Window then
+		Window.ToggleKey = ToggleKey
+	else
+		Window = CreateWindow(Config)
+	end
 	WindUI.Transparent = Config.Transparent
 	WindUI.Window = Window
 	Window:Open()
@@ -424,6 +499,21 @@ function WindUI:CreateWindow(Config)
 	-- end
 
 	return Window
+end
+
+function WindUI:CreateWindow(Config)
+	local State = {}
+	local Success, Result = pcall(CreateWindowWithIntro, Config, State)
+
+	if not Success then
+		-- Never leave the intro stuck on screen if something fails while loading.
+		if State.Intro then
+			State.Intro:Destroy()
+		end
+		error(Result, 0)
+	end
+
+	return Result
 end
 
 return WindUI
