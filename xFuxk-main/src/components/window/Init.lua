@@ -731,20 +731,20 @@ return function(Config)
 			}),
 			New("Frame", {
 				Name = "BorderTrace",
-				Size = UDim2.new(1, 8, 1, 8),
-				Position = UDim2.new(0, -4, 0, -4),
+				Size = UDim2.new(1, 2, 1, 2),
+				Position = UDim2.new(0, -1, 0, -1),
 				BackgroundTransparency = 1,
 				ZIndex = 1200,
 				Active = false,
 				Selectable = false,
 			}, {
 				New("UICorner", {
-					CornerRadius = UDim.new(0, Window.UICorner + 4),
+					CornerRadius = UDim.new(0, Window.UICorner + 1),
 				}),
 				New("UIStroke", {
 					Name = "BorderStroke",
 					Color = Color3.fromRGB(190, 194, 202),
-					Thickness = 2,
+					Thickness = 1.25,
 					Transparency = 0.2,
 				}, {
 					New("UIGradient", {
@@ -890,7 +890,7 @@ return function(Config)
 			for _ = 1, 2 do
 				local sweep = Tween(
 					BorderGradient,
-					3,
+					6.5,
 					{ Offset = Vector2.new(1, 0) },
 					Enum.EasingStyle.Sine,
 					Enum.EasingDirection.InOut
@@ -1248,7 +1248,27 @@ return function(Config)
 		local mainFrame = Window.UIElements.Main
 		local left, top, right, bottom = GetSafeViewportBounds()
 
-		if Window.AutoScale and not Window.IsFullscreen and mainFrame.AbsoluteSize.X > 0 and mainFrame.AbsoluteSize.Y > 0 then
+		if Window.ZoomBaseSize and not Window.IsFullscreen then
+			-- Zoomed: scale the content, shrinking the window so it stays on screen.
+			local base = Window.ZoomBaseSize
+			local viewport = CurrentCamera.ViewportSize
+			local availableW, availableH = right - left, bottom - top
+			local baseW = base.X.Scale * viewport.X + base.X.Offset
+			local baseH = base.Y.Scale * viewport.Y + base.Y.Offset
+			local fit = Window.AutoScale and math.clamp(math.min(availableW / baseW, availableH / baseH, 1), 0.3, 1) or 1
+			local scale = fit * Window.Zoom
+			local width = math.min(baseW, math.max(360, availableW / scale))
+			local height = math.min(baseH, math.max(260, availableH / scale))
+			scale = math.min(scale, availableW / width, availableH / height)
+
+			if Window.Zoom == 1 then
+				mainFrame.Size = base
+				Window.ZoomBaseSize = nil
+			else
+				mainFrame.Size = UDim2.fromOffset(width, height)
+			end
+			Window:SetUIScale(scale)
+		elseif Window.AutoScale and not Window.IsFullscreen and mainFrame.AbsoluteSize.X > 0 and mainFrame.AbsoluteSize.Y > 0 then
 			local currentScale = math.max(Config.WindUI.UIScaleObj.Scale, 0.01)
 			local baseWidth = mainFrame.AbsoluteSize.X / currentScale
 			local baseHeight = mainFrame.AbsoluteSize.Y / currentScale
@@ -1267,6 +1287,16 @@ return function(Config)
 		Creator.AddSignal(CurrentCamera:GetPropertyChangedSignal("ViewportSize"), UpdateWindowViewport)
 	end
 	task.defer(UpdateWindowViewport)
+
+	Window.Zoom = 1
+	function Window:SetZoom(Value)
+		if Value == Window.Zoom then
+			return
+		end
+		Window.ZoomBaseSize = Window.ZoomBaseSize or Window.UIElements.Main.Size
+		Window.Zoom = Value
+		UpdateWindowViewport()
+	end
 
 	if not IsVideoBG and Window.Background and typeof(Window.Background) == "table" then
 		local BackgroundGradient = New("UIGradient")
@@ -1449,6 +1479,14 @@ return function(Config)
 		-- end
 	end, (Window.Topbar.ButtonsType == "Default" and 997 or 999), nil, Color3.fromHex("#F4C948"))
 
+	if Config.Settings ~= false then
+		Window.Settings = require("../Settings").new(Window, Config.WindUI, Config)
+		local SettingsButton
+		SettingsButton = Window:CreateTopbarButton("Settings", "settings", function()
+			Window.Settings:Toggle(SettingsButton)
+		end, 996, nil, Color3.fromHex("#8E8E93"), 15)
+	end
+
 	function Window:OnOpen(func)
 		Window.OnOpenCallback = func
 	end
@@ -1577,6 +1615,10 @@ return function(Config)
 	function Window:Close()
 		local Close = {}
 		Window:SaveData()
+
+		if Window.Settings then
+			Window.Settings:Close()
+		end
 
 		if Window.OnCloseCallback then
 			task.spawn(function()
@@ -2330,6 +2372,14 @@ Window:Dialog({
 			IsOpen = true
 			Window.CanResize = false
 		end)
+	end
+
+	-- Restore the user's saved look. Never let it stop the window from loading.
+	if Window.Settings then
+		local Success, Error = pcall(Window.Settings.Apply, Window.Settings)
+		if not Success then
+			warn("[ WindUI.Settings ] " .. tostring(Error))
+		end
 	end
 
 	-- / TopBar Edit /

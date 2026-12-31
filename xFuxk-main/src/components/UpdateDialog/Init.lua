@@ -80,14 +80,18 @@ function PopupModule.new(PopupConfig, Parent)
 
         VersionBadge = New("Frame", {
             AutomaticSize = "XY",
-            BackgroundColor3 = Color3.new(1, 1, 1),
+            ThemeTag = {
+                BackgroundColor3 = "Text",
+            },
             BackgroundTransparency = 0.92,
         }, {
             New("UICorner", {
                 CornerRadius = UDim.new(1, 0),
             }),
             New("UIStroke", {
-                Color = Color3.new(1, 1, 1),
+                ThemeTag = {
+                    Color = "Text",
+                },
                 Transparency = 0.72,
                 Thickness = 1,
             }),
@@ -131,7 +135,9 @@ function PopupModule.new(PopupConfig, Parent)
 
     local Divider = New("Frame", {
         Size = UDim2.new(1, 0, 0, 1),
-        BackgroundColor3 = Color3.new(1, 1, 1),
+        ThemeTag = {
+            BackgroundColor3 = "Text",
+        },
         BackgroundTransparency = 0.82,
         BorderSizePixel = 0,
     })

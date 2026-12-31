@@ -125,13 +125,17 @@ function Element:New(Config)
             Name = "Frame",
             Size = UDim2.new(delta, 0, 1, 0),
             ImageTransparency = .1,
-            ImageColor3 = Color3.fromRGB(248, 249, 252),
+            ThemeTag = {
+                ImageColor3 = "SliderFill",
+            },
         }, {
             Creator.NewRoundFrame(99, "Squircle", {
                 Size = UDim2.new(0, Config.Window.NewElements and (Slider.ThumbSize*2) or (Slider.ThumbSize+2), 0, Config.Window.NewElements and (Slider.ThumbSize+4) or (Slider.ThumbSize+2)),
                 Position = UDim2.new(1, 0, 0.5, 0),
                 AnchorPoint = Vector2.new(0.5, 0.5),
-                ImageColor3 = Color3.fromRGB(255, 255, 255),
+                ThemeTag = {
+                    ImageColor3 = "SliderKnob",
+                },
                 Name = "Thumb",
             }, {
                 Creator.NewRoundFrame(99, "Glass-1", {
@@ -170,10 +174,10 @@ function Element:New(Config)
             TextXAlignment = "Center",
             Text = FormatValue(Value),
             ThemeTag = {
-                TextColor3 = "Text"
+                TextColor3 = "Text",
+                BackgroundColor3 = "SliderBox",
             },
             TextTransparency = .2,
-            BackgroundColor3 = Color3.fromRGB(28, 28, 28),
             BackgroundTransparency = .2,
             BorderSizePixel = 0,
             TextSize = 14,

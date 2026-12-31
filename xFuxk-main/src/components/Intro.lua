@@ -77,8 +77,10 @@ function IntroModule.new(Config, Parent)
 
 	local Fill = New("Frame", {
 		Size = UDim2.new(0, 0, 1, 0),
-		BackgroundColor3 = Color3.new(1, 1, 1),
 		BorderSizePixel = 0,
+		ThemeTag = {
+			BackgroundColor3 = "Text",
+		},
 	}, {
 		New("UICorner", {
 			CornerRadius = UDim.new(1, 0),
@@ -89,7 +91,9 @@ function IntroModule.new(Config, Parent)
 		Size = UDim2.new(1, -PADDING * 2, 0, 4),
 		Position = UDim2.new(0, PADDING, 1, -PADDING),
 		AnchorPoint = Vector2.new(0, 1),
-		BackgroundColor3 = Color3.new(1, 1, 1),
+		ThemeTag = {
+			BackgroundColor3 = "Text",
+		},
 		BackgroundTransparency = 0.88,
 		BorderSizePixel = 0,
 	}, {

@@ -10,8 +10,26 @@ local NotificationModule = {
     --ButtonPadding = 9,
     Holder = nil,
     NotificationIndex = 0,
-    Notifications = {}
+    Notifications = {},
+    SoundEnabled = false,
+    SoundId = "rbxasset://sounds/electronicpingshort.wav",
 }
+
+local Sound
+
+function NotificationModule.PlaySound()
+    pcall(function()
+        if not Sound then
+            Sound = Instance.new("Sound")
+            Sound.Name = "WindUI/Notification"
+            Sound.Volume = 0.6
+            Sound.Parent = game:GetService("SoundService")
+        end
+        Sound.SoundId = NotificationModule.SoundId
+        Sound.TimePosition = 0
+        Sound:Play()
+    end)
+end
 
 function NotificationModule.Init(Parent)
     local NotModule = {
@@ -64,6 +82,9 @@ function NotificationModule.New(Config)
     --[[if Notification.CanClose == nil then
         Notification.CanClose = true
     end--]]
+    if NotificationModule.SoundEnabled then
+        NotificationModule.PlaySound()
+    end
     NotificationModule.NotificationIndex = NotificationModule.NotificationIndex + 1
     NotificationModule.Notifications[NotificationModule.NotificationIndex] = Notification
     
@@ -141,7 +162,9 @@ function NotificationModule.New(Config)
     end
     
     local DurationStroke = New("UIStroke", {
-        Color = Color3.fromRGB(248,249,252),
+        ThemeTag = {
+            Color = "NotificationAccent",
+        },
         Transparency = .9,
         Thickness = .75,
     })
@@ -150,7 +173,9 @@ function NotificationModule.New(Config)
         AnchorPoint = Vector2.new(0,1),
         Position = UDim2.new(0,NotificationModule.UIPadding,1,-6),
         Size = UDim2.new(1,-NotificationModule.UIPadding*2,0,3),
-        BackgroundColor3 = Color3.fromRGB(248,249,252),
+        ThemeTag = {
+            BackgroundColor3 = "NotificationAccent",
+        },
         BackgroundTransparency = .9,
         BorderSizePixel = 0,
         ClipsDescendants = true,
@@ -161,7 +186,9 @@ function NotificationModule.New(Config)
         New("Frame", {
             Name = "Bar",
             Size = UDim2.new(1,0,1,0),
-            BackgroundColor3 = Color3.fromRGB(248,249,252),
+            ThemeTag = {
+                BackgroundColor3 = "NotificationAccent",
+            },
             BackgroundTransparency = .12,
             BorderSizePixel = 0,
         }, {

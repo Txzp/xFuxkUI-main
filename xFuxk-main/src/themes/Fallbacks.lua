@@ -73,6 +73,10 @@ return function(Creator)
         CheckboxBorderTransparency = .75,
         
         SliderIcon = "Icon",
+        SliderFill = Color3.fromRGB(248, 249, 252),
+        SliderKnob = Color3.fromRGB(255, 255, 255),
+        SliderBox = Color3.fromRGB(28, 28, 28),
+        NotificationAccent = Color3.fromRGB(248, 249, 252),
 
         Slider = "Primary",
         SliderThumb = "White",

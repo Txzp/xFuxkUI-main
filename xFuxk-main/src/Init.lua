@@ -321,7 +321,8 @@ local function CreateWindowWithIntro(Config, State)
 
 	local CanLoadWindow = true
 
-	local Theme = WindUI.Themes[Config.Theme or "Dark"]
+	local SavedTheme = require("src/components/Settings").GetTheme(Config)
+	local Theme = WindUI.Themes[SavedTheme or Config.Theme or "Dark"]
 
 	--WindUI.Theme = Theme
 	Creator.SetTheme(Theme)
