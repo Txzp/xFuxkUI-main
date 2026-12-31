@@ -225,6 +225,317 @@ return g
 end
 
 return d end function a.b()
+
+
+
+
+
+
+
+local b="https://raw.githubusercontent.com/Footagesus/Icons/refs/heads/main/"
+local d="WindUI/Temp/assets"
+local e=6048E2
+
+local f={
+lucide=true,
+solar=true,
+craft=true,
+geist=true,
+sfsymbols=true,
+gravity=true,
+}
+
+local g={
+IconsType="lucide",
+
+New=nil,
+IconThemeTag=nil,
+
+
+Icons={},
+}
+
+local function Compile(h)
+local i=loadstring(h)()
+assert(type(i)=="table","invalid icon pack")
+return i
+end
+
+local function ReadCache(h,i)
+local j,l=pcall(function()
+if not isfile(h)then
+return nil
+end
+if not i then
+local j=tonumber(readfile(h..".time"))
+if not j or os.time()-j>e then
+return nil
+end
+end
+return Compile(readfile(h))
+end)
+return j and l or nil
+end
+
+local function WriteCache(h,i)
+pcall(function()
+for j,l in next,{"WindUI","WindUI/Temp",d}do
+if not isfolder(l)then
+makefolder(l)
+end
+end
+writefile(h,i)
+writefile(h..".time",tostring(os.time()))
+end)
+end
+
+local h={}
+
+local function LoadPack(i)
+if g.Icons[i]or not f[i]or h[i]then
+return g.Icons[i]
+end
+
+local j=d.."/.IconPack-"..i..".lua"
+local l=ReadCache(j,false)
+
+if not l then
+local m,p=pcall(function()
+local m=game:HttpGet(b..i.."/dist/Icons.lua")
+local p=Compile(m)
+WriteCache(j,m)
+return p
+end)
+
+if m then
+l=p
+else
+
+l=ReadCache(j,true)
+if not l then
+h[i]=true
+warn("[ WindUI.Icons ] Failed to load the '"..i.."' icon pack: "..tostring(p))
+end
+end
+end
+
+
+g.Icons[i]=g.Icons[i]or l
+return g.Icons[i]
+end
+
+local function parseIconString(i)
+if type(i)=="string"then
+local j=i:find":"
+if j then
+local l=i:sub(1,j-1)
+local m=i:sub(j+1)
+return l,m
+end
+end
+return nil,i
+end
+
+function g.AddIcons(i,j)
+if type(i)~="string"or type(j)~="table"then
+error"AddIcons: packName must be string, iconsData must be table"
+return
+end
+
+if not LoadPack(i)then
+g.Icons[i]={
+Icons={},
+Spritesheets={},
+}
+end
+
+for l,m in pairs(j)do
+if type(m)=="number"or(type(m)=="string"and m:match"^rbxassetid://")then
+local p=m
+if type(m)=="number"then
+p="rbxassetid://"..tostring(m)
+end
+
+g.Icons[i].Icons[l]={
+Image=p,
+ImageRectSize=Vector2.new(0,0),
+ImageRectPosition=Vector2.new(0,0),
+Parts=nil,
+}
+g.Icons[i].Spritesheets[p]=p
+elseif type(m)=="table"then
+if m.Image and m.ImageRectSize and m.ImageRectPosition then
+local p=m.Image
+if type(p)=="number"then
+p="rbxassetid://"..tostring(p)
+end
+
+g.Icons[i].Icons[l]={
+Image=p,
+ImageRectSize=m.ImageRectSize,
+ImageRectPosition=m.ImageRectPosition,
+Parts=m.Parts,
+}
+
+if not g.Icons[i].Spritesheets[p]then
+g.Icons[i].Spritesheets[p]=p
+end
+else
+warn("AddIcons: Invalid spritesheet data format for icon '"..l.."'")
+end
+else
+warn("AddIcons: Unsupported data type for icon '"..l.."': "..type(m))
+end
+end
+end
+
+function g.SetIconsType(i)
+g.IconsType=i
+end
+
+function g.Init(i,j)
+g.New=i
+g.IconThemeTag=j
+
+return g
+end
+
+function g.Icon(i,j,l)
+l=l~=false
+local m,p=parseIconString(i)
+
+local r=m or j or g.IconsType
+local u=p
+
+local v=LoadPack(r)
+
+
+if not v and h[r]then
+local x="rbxasset://textures/ui/GuiImagePlaceholder.png"
+return l
+and{
+x,
+{ImageRectSize=Vector2.new(0,0),ImageRectPosition=Vector2.new(0,0)},
+}
+or x
+end
+
+if v and v.Icons and v.Icons[u]then
+return{
+v.Spritesheets[tostring(v.Icons[u].Image)],
+v.Icons[u],
+}
+elseif v and v[u]and string.find(v[u],"rbxassetid://")then
+return l
+and{
+v[u],
+{ImageRectSize=Vector2.new(0,0),ImageRectPosition=Vector2.new(0,0)},
+}
+or v[u]
+end
+return nil
+end
+
+function g.GetIcon(i,j)
+return g.Icon(i,j,false)
+end
+
+function g.Icon2(i,j,l)
+return g.Icon(i,j,true)
+end
+
+function g.Image(i)
+local j={
+Icon=i.Icon or nil,
+Type=i.Type,
+Colors=i.Colors or{(g.IconThemeTag or Color3.new(1,1,1)),Color3.new(1,1,1)},
+Size=i.Size or UDim2.new(0,24,0,24),
+
+IconFrame=nil,
+}
+
+local l={}
+
+for m,p in next,j.Colors do
+l[m]={
+ThemeTag=typeof(p)=="string"and p,
+Color=typeof(p)=="Color3"and p,
+}
+end
+
+local m=g.Icon2(j.Icon,j.Type)
+local p=typeof(m)=="string"and string.find(m,"rbxassetid://")
+
+if g.New then
+local r=g.New
+
+local u=r("ImageLabel",{
+Size=j.Size,
+BackgroundTransparency=1,
+ImageColor3=l[1].Color or nil,
+ThemeTag=l[1].ThemeTag and{
+ImageColor3=l[1].ThemeTag,
+},
+Image=p and m or m[1],
+ImageRectSize=p and nil or m[2].ImageRectSize,
+ImageRectOffset=p and nil or m[2].ImageRectPosition,
+})
+
+if not p and m[2].Parts then
+for v,x in next,m[2].Parts do
+local z=g.Icon(x,j.Type)
+
+r("ImageLabel",{
+Size=UDim2.new(1,0,1,0),
+BackgroundTransparency=1,
+ImageColor3=l[1+v].Color or nil,
+ThemeTag=l[1+v].ThemeTag and{
+ImageColor3=l[1+v].ThemeTag,
+},
+Image=z[1],
+ImageRectSize=z[2].ImageRectSize,
+ImageRectOffset=z[2].ImageRectPosition,
+Parent=u,
+})
+end
+end
+
+j.IconFrame=u
+else
+local r=Instance.new"ImageLabel"
+r.Size=j.Size
+r.BackgroundTransparency=1
+r.ImageColor3=l[1].Color
+r.Image=p and m or m[1]
+r.ImageRectSize=p and nil or m[2].ImageRectSize
+r.ImageRectOffset=p and nil or m[2].ImageRectPosition
+
+if not p and m[2].Parts then
+for u,v in next,m[2].Parts do
+local x=g.Icon(v,j.Type)
+
+local z=Instance.New"ImageLabel"
+z.Size=UDim2.new(1,0,1,0)
+z.BackgroundTransparency=1
+z.ImageColor3=l[1+u].Color
+z.Image=x[1]
+z.ImageRectSize=x[2].ImageRectSize
+z.ImageRectOffset=x[2].ImageRectPosition
+z.Parent=r
+end
+end
+
+j.IconFrame=r
+end
+
+return j
+end
+
+
+assert(LoadPack"lucide","default icon pack unavailable")
+
+return g end function a.c()
+
 return function(b)
 return{
 
@@ -343,7 +654,7 @@ LabelBackground="White",
 LabelBackgroundTransparency=.95,
 }
 
-end end function a.c()
+end end function a.d()
 local b=(cloneref or clonereference or function(b)
 return b
 end)
@@ -357,106 +668,67 @@ local i=b(game:GetService"ReplicatedStorage")local j=
 
 d.Heartbeat
 
-local l="https://raw.githubusercontent.com/Footagesus/Icons/main/Main-v2.lua"
-
 local function CreateFallbackIcons()
-local m={}
-local p="rbxasset://textures/ui/GuiImagePlaceholder.png"
+local l={}
+local m="rbxasset://textures/ui/GuiImagePlaceholder.png"
 
-function m.SetIconsType()end
-function m.AddIcons()end
-function m.Init(r)
-m.New=r
-return m
+function l.SetIconsType()end
+function l.AddIcons()end
+function l.Init(p)
+l.New=p
+return l
 end
-function m.Icon2(r)
-if type(r)=="string"and(r:match"^https?://"or r:match"^rbxasset")then
+function l.Icon2(p)
+if type(p)=="string"and(p:match"^https?://"or p:match"^rbxasset")then
 return nil
 end
 return{
-p,
+m,
 {ImageRectSize=Vector2.new(0,0),ImageRectPosition=Vector2.new(0,0)},
 }
 end
-m.Icon=m.Icon2
-function m.Image(r)
-local u=Instance.new"ImageLabel"
-u.BackgroundTransparency=1
-u.Size=r.Size or UDim2.new(0,24,0,24)
-u.Image=p
-return{IconFrame=u}
+l.Icon=l.Icon2
+function l.Image(p)
+local r=Instance.new"ImageLabel"
+r.BackgroundTransparency=1
+r.Size=p.Size or UDim2.new(0,24,0,24)
+r.Image=m
+return{IconFrame=r}
 end
 
-return m
+return l
 end
 
-local m
-local p=i:FindFirstChild"GetIcons"
-if p then
-m=a.load'a'
+local l
+local m=i:FindFirstChild"GetIcons"
+if m then
+l=a.load'a'
 elseif d:IsStudio()or not writefile then
-m=CreateFallbackIcons()
+l=CreateFallbackIcons()
 else
-local r,u=pcall(function()
-local r="WindUI/Temp/assets/.Icons-Main-v2.lua"
-local u=r..".time"
-local v=216E2
-local x
-
-local z,A=pcall(function()
-if isfile and readfile and isfile(r)and isfile(u)then
-local z=tonumber(readfile(u))
-if z and os.time()>=z and os.time()-z<v then
-return readfile(r)
-end
-end
+local p,r=pcall(function()
+return a.load'b'
 end)
-if z then
-x=A
-end
-
-if not x then
-x=game.HttpGetAsync and game:HttpGetAsync(l)or h:GetAsync(l)
-
-pcall(function()
-if isfolder and makefolder then
-if not isfolder"WindUI"then
-makefolder"WindUI"
-end
-if not isfolder"WindUI/Temp"then
-makefolder"WindUI/Temp"
-end
-if not isfolder"WindUI/Temp/assets"then
-makefolder"WindUI/Temp/assets"
-end
-writefile(r,x)
-writefile(u,tostring(os.time()))
-end
-end)
-end
-
-return loadstring(x)()
-end)
-if r and u then
-m=u
+if p and r then
+l=r
 else
-warn("[ WindUI.Creator ] Failed to load remote icons; using fallback icons: "..tostring(u))
-m=CreateFallbackIcons()
+warn("[ WindUI.Creator ] Failed to load remote icons; using fallback icons: "..tostring(r))
+l=CreateFallbackIcons()
 end
 end
 
-m.SetIconsType"lucide"
+l.SetIconsType"lucide"
+
+local p
 
 local r
-
-local u
-u={
+r={
 Font="rbxassetid://12187365364",
 Localization=nil,
 CanDraggable=true,
 Theme=nil,
 Themes=nil,
-Icons=m,
+Icons=l,
 Signals={},
 Objects={},
 LocalizationObjects={},
@@ -554,561 +826,561 @@ Shapes={Square=
 ThemeChangeCallbacks={},
 }
 
-function u.Init(v)
-r=v
+function r.Init(u)
+p=u
 
-u.ThemeFallbacks=a.load'b'(u)
+r.ThemeFallbacks=a.load'c'(r)
 end
 
-function u.AddSignal(v,x)
-local z=v:Connect(x)
-table.insert(u.Signals,z)
-return z
+function r.AddSignal(u,v)
+local x=u:Connect(v)
+table.insert(r.Signals,x)
+return x
 end
 
-function u.DisconnectAll()
-for v,x in next,u.Signals do
-local z=table.remove(u.Signals,v)
-z:Disconnect()
+function r.DisconnectAll()
+for u,v in next,r.Signals do
+local x=table.remove(r.Signals,u)
+x:Disconnect()
 end
 end
 
-function u.SafeCallback(v,...)
-if not v then
+function r.SafeCallback(u,...)
+if not u then
 return
 end
 
-local x,z=pcall(v,...)
-if not x then
-if r and r.Window and r.Window.Debug then local
-A, B=z:find":%d+: "
+local v,x=pcall(u,...)
+if not v then
+if p and p.Window and p.Window.Debug then local
+z, A=x:find":%d+: "
 
-warn("[ WindUI: DEBUG Mode ] "..z)
+warn("[ WindUI: DEBUG Mode ] "..x)
 
-return r:Notify{
+return p:Notify{
 Title="DEBUG Mode: Error",
-Content=not B and z or z:sub(B+1),
+Content=not A and x or x:sub(A+1),
 Duration=8,
 }
 end
 end
 end
 
-function u.Gradient(v,x)
-if r and r.Gradient then
-return r:Gradient(v,x)
+function r.Gradient(u,v)
+if p and p.Gradient then
+return p:Gradient(u,v)
 end
 
+local x={}
 local z={}
-local A={}
 
-for B,C in next,v do
-local F=tonumber(B)
-if F then
-F=math.clamp(F/100,0,1)
-table.insert(z,ColorSequenceKeypoint.new(F,C.Color))
-table.insert(A,NumberSequenceKeypoint.new(F,C.Transparency or 0))
+for A,B in next,u do
+local C=tonumber(A)
+if C then
+C=math.clamp(C/100,0,1)
+table.insert(x,ColorSequenceKeypoint.new(C,B.Color))
+table.insert(z,NumberSequenceKeypoint.new(C,B.Transparency or 0))
 end
 end
 
-table.sort(z,function(B,C)
-return B.Time<C.Time
+table.sort(x,function(A,B)
+return A.Time<B.Time
 end)
-table.sort(A,function(B,C)
-return B.Time<C.Time
+table.sort(z,function(A,B)
+return A.Time<B.Time
 end)
 
-if#z<2 then
+if#x<2 then
 error"ColorSequence requires at least 2 keypoints"
 end
 
-local B={
-Color=ColorSequence.new(z),
-Transparency=NumberSequence.new(A),
+local A={
+Color=ColorSequence.new(x),
+Transparency=NumberSequence.new(z),
 }
 
-if x then
-for C,F in pairs(x)do
-B[C]=F
+if v then
+for B,C in pairs(v)do
+A[B]=C
 end
 end
 
-return B
+return A
 end
 
-function u.SetTheme(v)
-local x=u.Theme
-u.Theme=v
-u.UpdateTheme(nil,false)
+function r.SetTheme(u)
+local v=r.Theme
+r.Theme=u
+r.UpdateTheme(nil,false)
 
-for z,A in next,u.ThemeChangeCallbacks do
-u.SafeCallback(A,v,x)
-end
-end
-
-function u.AddFontObject(v)
-table.insert(u.FontObjects,v)
-u.UpdateFont(u.Font)
-end
-
-function u.UpdateFont(v)
-u.Font=v
-for x,z in next,u.FontObjects do
-z.FontFace=Font.new(v,z.FontFace.Weight,z.FontFace.Style)
+for x,z in next,r.ThemeChangeCallbacks do
+r.SafeCallback(z,u,v)
 end
 end
 
-function u.GetThemeProperty(v,x)
-local function getValue(z,A)
-local B=A[z]
+function r.AddFontObject(u)
+table.insert(r.FontObjects,u)
+r.UpdateFont(r.Font)
+end
 
-if B==nil then
+function r.UpdateFont(u)
+r.Font=u
+for v,x in next,r.FontObjects do
+x.FontFace=Font.new(u,x.FontFace.Weight,x.FontFace.Style)
+end
+end
+
+function r.GetThemeProperty(u,v)
+local function getValue(x,z)
+local A=z[x]
+
+if A==nil then
 return nil
 end
 
-if typeof(B)=="string"and string.sub(B,1,1)=="#"then
-return Color3.fromHex(B)
+if typeof(A)=="string"and string.sub(A,1,1)=="#"then
+return Color3.fromHex(A)
 end
 
-if typeof(B)=="Color3"then
-return B
+if typeof(A)=="Color3"then
+return A
 end
 
-if typeof(B)=="number"then
-return B
+if typeof(A)=="number"then
+return A
 end
 
-if typeof(B)=="table"and B.Color and B.Transparency then
-return B
+if typeof(A)=="table"and A.Color and A.Transparency then
+return A
 end
 
-if typeof(B)=="function"then
-return B(A)
+if typeof(A)=="function"then
+return A(z)
 end
 
-return B
+return A
 end
 
-local z=getValue(v,x)
+local x=getValue(u,v)
+if x~=nil then
+if typeof(x)=="string"and string.sub(x,1,1)~="#"then
+local z=r.GetThemeProperty(x,v)
+if z~=nil then
+return z
+end
+else
+return x
+end
+end
+
+local z=r.ThemeFallbacks[u]
 if z~=nil then
 if typeof(z)=="string"and string.sub(z,1,1)~="#"then
-local A=u.GetThemeProperty(z,x)
+return r.GetThemeProperty(z,v)
+else
+return getValue(u,{[u]=z})
+end
+end
+
+x=getValue(u,r.Themes.Dark)
+if x~=nil then
+if typeof(x)=="string"and string.sub(x,1,1)~="#"then
+local A=r.GetThemeProperty(x,r.Themes.Dark)
 if A~=nil then
 return A
 end
 else
-return z
+return x
 end
 end
 
-local A=u.ThemeFallbacks[v]
-if A~=nil then
-if typeof(A)=="string"and string.sub(A,1,1)~="#"then
-return u.GetThemeProperty(A,x)
-else
-return getValue(v,{[v]=A})
-end
-end
-
-z=getValue(v,u.Themes.Dark)
 if z~=nil then
 if typeof(z)=="string"and string.sub(z,1,1)~="#"then
-local B=u.GetThemeProperty(z,u.Themes.Dark)
-if B~=nil then
-return B
-end
+return r.GetThemeProperty(z,r.Themes.Dark)
 else
-return z
-end
-end
-
-if A~=nil then
-if typeof(A)=="string"and string.sub(A,1,1)~="#"then
-return u.GetThemeProperty(A,u.Themes.Dark)
-else
-return getValue(v,{[v]=A})
+return getValue(u,{[u]=z})
 end
 end
 
 return nil
 end
 
-function u.AddThemeObject(v,x,z)
-if u.Objects[v]then
-for A,B in pairs(x)do
-u.Objects[v].Properties[A]=B
+function r.AddThemeObject(u,v,x)
+if r.Objects[u]then
+for z,A in pairs(v)do
+r.Objects[u].Properties[z]=A
 end
 else
-u.Objects[v]={Object=v,Properties=x}
+r.Objects[u]={Object=u,Properties=v}
 end
 
-if not z then
-u.UpdateTheme(v,false)
-end
-return v
-end
-
-function u.AddLangObject(v)
-local x=u.LocalizationObjects[v]
 if not x then
+r.UpdateTheme(u,false)
+end
+return u
+end
+
+function r.AddLangObject(u)
+local v=r.LocalizationObjects[u]
+if not v then
 return
 end
 
-local z=x.Object
+local x=v.Object
 
-u.SetLangForObject(v)
+r.SetLangForObject(u)
 
-return z
+return x
 end
 
-function u.UpdateTheme(v,x,z,A,B,C)
-local function ApplyTheme(F)
-for G,H in pairs(F.Properties or{})do
-local J=u.GetThemeProperty(H,u.Theme)
-if J~=nil then
-if typeof(J)=="Color3"then
-local L=F.Object:FindFirstChild"LibraryGradient"
-if L then
-L:Destroy()
+function r.UpdateTheme(u,v,x,z,A,B)
+local function ApplyTheme(C)
+for F,G in pairs(C.Properties or{})do
+local H=r.GetThemeProperty(G,r.Theme)
+if H~=nil then
+if typeof(H)=="Color3"then
+local J=C.Object:FindFirstChild"LibraryGradient"
+if J then
+J:Destroy()
 end
 
-if z then
-u.Tween(
-F.Object,
-A or 0.2,
-{[G]=J},
-B or Enum.EasingStyle.Quint,
-C or Enum.EasingDirection.Out
+if x then
+r.Tween(
+C.Object,
+z or 0.2,
+{[F]=H},
+A or Enum.EasingStyle.Quint,
+B or Enum.EasingDirection.Out
 ):Play()
-elseif x then
-u.Tween(F.Object,0.08,{[G]=J}):Play()
+elseif v then
+r.Tween(C.Object,0.08,{[F]=H}):Play()
 else
-F.Object[G]=J
+C.Object[F]=H
 end
-elseif typeof(J)=="table"and J.Color and J.Transparency then
-F.Object[G]=Color3.new(1,1,1)
+elseif typeof(H)=="table"and H.Color and H.Transparency then
+C.Object[F]=Color3.new(1,1,1)
 
-local L=F.Object:FindFirstChild"LibraryGradient"
-if not L then
-L=Instance.new"UIGradient"
-L.Name="LibraryGradient"
-L.Parent=F.Object
+local J=C.Object:FindFirstChild"LibraryGradient"
+if not J then
+J=Instance.new"UIGradient"
+J.Name="LibraryGradient"
+J.Parent=C.Object
 end
 
-L.Color=J.Color
-L.Transparency=J.Transparency
+J.Color=H.Color
+J.Transparency=H.Transparency
 
-for M,N in pairs(J)do
-if M~="Color"and M~="Transparency"and L[M]~=nil then
-L[M]=N
+for L,M in pairs(H)do
+if L~="Color"and L~="Transparency"and J[L]~=nil then
+J[L]=M
 end
 end
-elseif typeof(J)=="number"then
-if z then
-u.Tween(
-F.Object,
-A or 0.2,
-{[G]=J},
-B or Enum.EasingStyle.Quint,
-C or Enum.EasingDirection.Out
+elseif typeof(H)=="number"then
+if x then
+r.Tween(
+C.Object,
+z or 0.2,
+{[F]=H},
+A or Enum.EasingStyle.Quint,
+B or Enum.EasingDirection.Out
 ):Play()
-elseif x then
-u.Tween(F.Object,0.08,{[G]=J}):Play()
+elseif v then
+r.Tween(C.Object,0.08,{[F]=H}):Play()
 else
-F.Object[G]=J
+C.Object[F]=H
 end
 end
 else
-local L=F.Object:FindFirstChild"LibraryGradient"
-if L then
-L:Destroy()
+local J=C.Object:FindFirstChild"LibraryGradient"
+if J then
+J:Destroy()
 end
 end
 end
 end
 
-if v then
-local F=u.Objects[v]
-if F then
+if u then
+local C=r.Objects[u]
+if C then
+ApplyTheme(C)
+end
+else
+for C,F in pairs(r.Objects)do
 ApplyTheme(F)
 end
-else
-for F,G in pairs(u.Objects)do
-ApplyTheme(G)
-end
 end
 end
 
-function u.SetThemeTag(v,x,z,A,B)
-u.AddThemeObject(v,x)
-u.UpdateTheme(v,false,true,z,A,B)
+function r.SetThemeTag(u,v,x,z,A)
+r.AddThemeObject(u,v)
+r.UpdateTheme(u,false,true,x,z,A)
 end
 
-function u.SetLangForObject(v)
-if u.Localization and u.Localization.Enabled then
-local x=u.LocalizationObjects[v]
-if not x then
+function r.SetLangForObject(u)
+if r.Localization and r.Localization.Enabled then
+local v=r.LocalizationObjects[u]
+if not v then
 return
 end
 
-local z=x.Object
-local A=x.TranslationId
+local x=v.Object
+local z=v.TranslationId
 
-local B=u.Localization.Translations[u.Language]
-if B and B[A]then
-z.Text=B[A]
+local A=r.Localization.Translations[r.Language]
+if A and A[z]then
+x.Text=A[z]
 else
-local C=u.Localization
-and u.Localization.Translations
-and u.Localization.Translations.en
+local B=r.Localization
+and r.Localization.Translations
+and r.Localization.Translations.en
 or nil
-if C and C[A]then
-z.Text=C[A]
+if B and B[z]then
+x.Text=B[z]
 else
-z.Text="["..A.."]"
+x.Text="["..z.."]"
 end
 end
 end
 end
 
-function u.ChangeTranslationKey(v,x,z)
-if u.Localization and u.Localization.Enabled then
-local A=string.match(z,"^"..u.Localization.Prefix.."(.+)")
-if A then
-for B,C in ipairs(u.LocalizationObjects)do
-if C.Object==x then
-C.TranslationId=A
-u.SetLangForObject(B)
+function r.ChangeTranslationKey(u,v,x)
+if r.Localization and r.Localization.Enabled then
+local z=string.match(x,"^"..r.Localization.Prefix.."(.+)")
+if z then
+for A,B in ipairs(r.LocalizationObjects)do
+if B.Object==v then
+B.TranslationId=z
+r.SetLangForObject(A)
 return
 end
 end
 
-table.insert(u.LocalizationObjects,{
-TranslationId=A,
-Object=x,
+table.insert(r.LocalizationObjects,{
+TranslationId=z,
+Object=v,
 })
-u.SetLangForObject(#u.LocalizationObjects)
+r.SetLangForObject(#r.LocalizationObjects)
 end
 end
 end
 
-function u.UpdateLang(v)
-if v then
-u.Language=v
+function r.UpdateLang(u)
+if u then
+r.Language=u
 end
 
-for x=1,#u.LocalizationObjects do
-local z=u.LocalizationObjects[x]
-if z.Object and z.Object.Parent~=nil then
-u.SetLangForObject(x)
+for v=1,#r.LocalizationObjects do
+local x=r.LocalizationObjects[v]
+if x.Object and x.Object.Parent~=nil then
+r.SetLangForObject(v)
 else
-u.LocalizationObjects[x]=nil
+r.LocalizationObjects[v]=nil
 end
 end
 end
 
-function u.SetLanguage(v)
-u.Language=v
-u.UpdateLang()
+function r.SetLanguage(u)
+r.Language=u
+r.UpdateLang()
 end
 
-function u.Icon(v,x)
-return m.Icon2(v,nil,x~=false)
+function r.Icon(u,v)
+return l.Icon2(u,nil,v~=false)
 end
 
-function u.AddIcons(v,x)
-return m.AddIcons(v,x)
+function r.AddIcons(u,v)
+return l.AddIcons(u,v)
 end
 
-function u.New(v,x,z)
-local A=Instance.new(v)
+function r.New(u,v,x)
+local z=Instance.new(u)
 
-for B,C in next,u.DefaultProperties[v]or{}do
-A[B]=C
-end
-
-for B,C in next,x or{}do
-if B~="ThemeTag"then
-A[B]=C
-end
-if u.Localization and u.Localization.Enabled and B=="Text"then
-local F=string.match(C,"^"..u.Localization.Prefix.."(.+)")
-if F then
-local G=#u.LocalizationObjects+1
-u.LocalizationObjects[G]={TranslationId=F,Object=A}
-
-u.SetLangForObject(G)
-end
-end
+for A,B in next,r.DefaultProperties[u]or{}do
+z[A]=B
 end
 
-for B,C in next,z or{}do
+for A,B in next,v or{}do
+if A~="ThemeTag"then
+z[A]=B
+end
+if r.Localization and r.Localization.Enabled and A=="Text"then
+local C=string.match(B,"^"..r.Localization.Prefix.."(.+)")
 if C then
-C.Parent=A
+local F=#r.LocalizationObjects+1
+r.LocalizationObjects[F]={TranslationId=C,Object=z}
+
+r.SetLangForObject(F)
+end
 end
 end
 
-if x and x.ThemeTag then
-u.AddThemeObject(A,x.ThemeTag)
+for A,B in next,x or{}do
+if B then
+B.Parent=z
 end
-if x and x.FontFace then
-u.AddFontObject(A)
-end
-return A
 end
 
-function u.Tween(v,x,z,...)
-return f:Create(v,TweenInfo.new(x,...),z)
+if v and v.ThemeTag then
+r.AddThemeObject(z,v.ThemeTag)
+end
+if v and v.FontFace then
+r.AddFontObject(z)
+end
+return z
 end
 
-function u.NewRoundFrame(v,x,z,A,B,C)
-local function getImageForType(F)
-return u.Shapes[F]
+function r.Tween(u,v,x,...)
+return f:Create(u,TweenInfo.new(v,...),x)
 end
 
-local function getSliceCenterForType(F)
-return not table.find({"Shadow-sm","Glass-0.7","Glass-1","Glass-1.4"},F)
+function r.NewRoundFrame(u,v,x,z,A,B)
+local function getImageForType(C)
+return r.Shapes[C]
+end
+
+local function getSliceCenterForType(C)
+return not table.find({"Shadow-sm","Glass-0.7","Glass-1","Glass-1.4"},C)
 and Rect.new(256,256,256,256)
 or Rect.new(512,512,512,512)
 end
 
-local F=u.New(B and"ImageButton"or"ImageLabel",{
-Image=getImageForType(x),
+local C=r.New(A and"ImageButton"or"ImageLabel",{
+Image=getImageForType(v),
 ScaleType="Slice",
-SliceCenter=getSliceCenterForType(x),
+SliceCenter=getSliceCenterForType(v),
 SliceScale=1,
 BackgroundTransparency=1,
-ThemeTag=z.ThemeTag and z.ThemeTag,
-},A)
+ThemeTag=x.ThemeTag and x.ThemeTag,
+},z)
 
-for G,H in pairs(z or{})do
-if G~="ThemeTag"then
-F[G]=H
+for F,G in pairs(x or{})do
+if F~="ThemeTag"then
+C[F]=G
 end
 end
 
-local function UpdateSliceScale(G)
-local H=not table.find({"Shadow-sm","Glass-0.7","Glass-1","Glass-1.4"},x)
-and(G/(256))
-or(G/512)
-F.SliceScale=math.max(H,0.0001)
+local function UpdateSliceScale(F)
+local G=not table.find({"Shadow-sm","Glass-0.7","Glass-1","Glass-1.4"},v)
+and(F/(256))
+or(F/512)
+C.SliceScale=math.max(G,0.0001)
 end
 
-local G={}
+local F={}
 
-function G.SetRadius(H,J)
-UpdateSliceScale(J)
+function F.SetRadius(G,H)
+UpdateSliceScale(H)
 end
 
-function G.SetType(H,J)
-x=J
-F.Image=getImageForType(J)
-F.SliceCenter=getSliceCenterForType(J)
-UpdateSliceScale(v)
+function F.SetType(G,H)
+v=H
+C.Image=getImageForType(H)
+C.SliceCenter=getSliceCenterForType(H)
+UpdateSliceScale(u)
 end
 
-function G.UpdateShape(H,J,L)
-if L then
-x=L
-F.Image=getImageForType(L)
-F.SliceCenter=getSliceCenterForType(L)
-end
+function F.UpdateShape(G,H,J)
 if J then
 v=J
+C.Image=getImageForType(J)
+C.SliceCenter=getSliceCenterForType(J)
 end
-UpdateSliceScale(v)
+if H then
+u=H
+end
+UpdateSliceScale(u)
 end
 
-function G.GetRadius(H)
+function F.GetRadius(G)
+return u
+end
+
+function F.GetType(G)
 return v
 end
 
-function G.GetType(H)
-return x
+UpdateSliceScale(u)
+
+return C,B and F or nil
 end
 
-UpdateSliceScale(v)
+local u=r.New local v=
+r.Tween
 
-return F,C and G or nil
+function r.SetDraggable(x)
+r.CanDraggable=x
 end
 
-local v=u.New local x=
-u.Tween
-
-function u.SetDraggable(z)
-u.CanDraggable=z
-end
-
-function u.Drag(z,A,B,C)
+function r.Drag(x,z,A,B)
+local C
 local F
-local G
-local H=false
+local G=false
+local H
 local J
-local L
-local M=4
-local N={
+local L=4
+local M={
 CanDraggable=true,
 }
 
-if not A or typeof(A)~="table"then
-A={z}
+if not z or typeof(z)~="table"then
+z={x}
 end
 
-local function update(O)
-if not F or not N.CanDraggable then
+local function update(N)
+if not C or not M.CanDraggable then
 return
 end
 
-local P=O.Position-J
-if not H then
-if P.Magnitude<M then
+local O=N.Position-H
+if not G then
+if O.Magnitude<L then
 return
 end
-H=true
-if B and typeof(B)=="function"then
-B(true,F)
+G=true
+if A and typeof(A)=="function"then
+A(true,C)
 end
 end
 
-local Q=UDim2.new(
-L.X.Scale,
-L.X.Offset+P.X,
-L.Y.Scale,
-L.Y.Offset+P.Y
+local P=UDim2.new(
+J.X.Scale,
+J.X.Offset+O.X,
+J.Y.Scale,
+J.Y.Offset+O.Y
 )
-if typeof(C)=="function"then
-Q=C(z,Q)or Q
+if typeof(B)=="function"then
+P=B(x,P)or P
 end
 
-u.Tween(z,0.02,{
-Position=Q,
+r.Tween(x,0.02,{
+Position=P,
 }):Play()
 end
 
-for O,P in pairs(A)do
-P.InputBegan:Connect(function(Q)
+for N,O in pairs(z)do
+O.InputBegan:Connect(function(P)
 if
 (
-Q.UserInputType==Enum.UserInputType.MouseButton1
-or Q.UserInputType==Enum.UserInputType.Touch
-)and N.CanDraggable
+P.UserInputType==Enum.UserInputType.MouseButton1
+or P.UserInputType==Enum.UserInputType.Touch
+)and M.CanDraggable
 then
-if F==nil then
+if C==nil then
+C=O
 F=P
-G=Q
-H=false
-J=Q.Position
-L=z.Position
+G=false
+H=P.Position
+J=x.Position
 
-Q.Changed:Connect(function()
-if G==Q and Q.UserInputState==Enum.UserInputState.End then
-local R=H
-H=false
+P.Changed:Connect(function()
+if F==P and P.UserInputState==Enum.UserInputState.End then
+local Q=G
+G=false
+C=nil
 F=nil
-G=nil
 
-if R and B and typeof(B)=="function"then
-B(false,nil)
+if Q and A and typeof(A)=="function"then
+A(false,nil)
 end
 end
 end)
@@ -1117,233 +1389,233 @@ end
 end)
 end
 
-e.InputChanged:Connect(function(O)
-if F~=nil then
+e.InputChanged:Connect(function(N)
+if C~=nil then
 if
-O.UserInputType==Enum.UserInputType.MouseMovement
-or O.UserInputType==Enum.UserInputType.Touch
+N.UserInputType==Enum.UserInputType.MouseMovement
+or N.UserInputType==Enum.UserInputType.Touch
 then
-update(O)
+update(N)
 end
 end
 end)
 
-function N.Set(O,P)
-N.CanDraggable=P
-end
-
-return N
-end
-
-m.Init(v,"Icon")
-
-function u.SanitizeFilename(z)
-local A=z:match"([^/]+)$"or z
-
-A=A:gsub("%.[^%.]+$","")
-
-A=A:gsub("[^%w%-_]","_")
-
-if#A>50 then
-A=A:sub(1,50)
-end
-
-return A
-end
-
-function u.Image(z,A,B,C,F,G,H,J)
-C=C or"Temp"
-A=u.SanitizeFilename(A)
-local L
-
-local M=v("Frame",{
-Size=UDim2.new(0,0,0,0),
-BackgroundTransparency=1,
-},{
-v("ImageLabel",{
-Size=UDim2.new(1,0,1,0),
-BackgroundTransparency=1,
-ScaleType="Crop",
-ThemeTag=(u.Icon(z)or H)and{
-ImageColor3=G and(J or"Icon")or nil,
-}or nil,
-},{
-v("UICorner",{
-CornerRadius=UDim.new(0,B),
-}),
-}),
-})
-L=M:FindFirstChildWhichIsA"ImageLabel"
-if u.Icon(z)then
-L:Destroy()
-
-local N=m.Image{
-Icon=z,
-Size=UDim2.new(1,0,1,0),
-Colors={
-(G and(J or"Icon")or false),
-"Button",
-},
-}.IconFrame
-N.Name="ImageLabel"
-N.Parent=M
-L=N
-elseif string.find(z,"http")and not string.find(z,"roblox.com")then
-local N="WindUI/"..C.."/assets/."..F.."-"..A..".png"
-local O,P=pcall(function()
-task.spawn(function()
-local O=u.Request
-and u.Request{
-Url=z,
-Method="GET",
-}.Body
-or{}
-
-if not d:IsStudio()and writefile then
-writefile(N,O)
-end
-
-
-local P,Q=pcall(getcustomasset,N)
-if P then
-L.Image=Q
-else
-warn(
-string.format(
-"[ WindUI.Creator ] Failed to load custom asset '%s': %s",
-N,
-tostring(Q)
-)
-)
-M:Destroy()
-
-return
-end
-end)
-end)
-if not O then
-warn(
-"[ WindUI.Creator ]  '"..identifyexecutor()
-or"Studio".."' doesnt support the URL Images. Error: "..P
-)
-
-M:Destroy()
-end
-elseif z==""then
-M.Visible=false
-else
-L.Image=z
+function M.Set(N,O)
+M.CanDraggable=O
 end
 
 return M
 end
 
-function u.Color3ToHSB(z)
-local A,B,C=z.R,z.G,z.B
-local F=math.max(A,B,C)
-local G=math.min(A,B,C)
-local H=F-G
+l.Init(u,"Icon")
 
-local J=0
-if H~=0 then
-if F==A then
-J=(B-C)/H%6
-elseif F==B then
-J=(C-A)/H+2
-else
-J=(A-B)/H+4
-end
-J=J*60
-else
-J=0
+function r.SanitizeFilename(x)
+local z=x:match"([^/]+)$"or x
+
+z=z:gsub("%.[^%.]+$","")
+
+z=z:gsub("[^%w%-_]","_")
+
+if#z>50 then
+z=z:sub(1,50)
 end
 
-local L=(F==0)and 0 or(H/F)
-local M=F
+return z
+end
+
+function r.Image(x,z,A,B,C,F,G,H)
+B=B or"Temp"
+z=r.SanitizeFilename(z)
+local J
+
+local L=u("Frame",{
+Size=UDim2.new(0,0,0,0),
+BackgroundTransparency=1,
+},{
+u("ImageLabel",{
+Size=UDim2.new(1,0,1,0),
+BackgroundTransparency=1,
+ScaleType="Crop",
+ThemeTag=(r.Icon(x)or G)and{
+ImageColor3=F and(H or"Icon")or nil,
+}or nil,
+},{
+u("UICorner",{
+CornerRadius=UDim.new(0,A),
+}),
+}),
+})
+J=L:FindFirstChildWhichIsA"ImageLabel"
+if r.Icon(x)then
+J:Destroy()
+
+local M=l.Image{
+Icon=x,
+Size=UDim2.new(1,0,1,0),
+Colors={
+(F and(H or"Icon")or false),
+"Button",
+},
+}.IconFrame
+M.Name="ImageLabel"
+M.Parent=L
+J=M
+elseif string.find(x,"http")and not string.find(x,"roblox.com")then
+local M="WindUI/"..B.."/assets/."..C.."-"..z..".png"
+local N,O=pcall(function()
+task.spawn(function()
+local N=r.Request
+and r.Request{
+Url=x,
+Method="GET",
+}.Body
+or{}
+
+if not d:IsStudio()and writefile then
+writefile(M,N)
+end
+
+
+local O,P=pcall(getcustomasset,M)
+if O then
+J.Image=P
+else
+warn(
+string.format(
+"[ WindUI.Creator ] Failed to load custom asset '%s': %s",
+M,
+tostring(P)
+)
+)
+L:Destroy()
+
+return
+end
+end)
+end)
+if not N then
+warn(
+"[ WindUI.Creator ]  '"..identifyexecutor()
+or"Studio".."' doesnt support the URL Images. Error: "..O
+)
+
+L:Destroy()
+end
+elseif x==""then
+L.Visible=false
+else
+J.Image=x
+end
+
+return L
+end
+
+function r.Color3ToHSB(x)
+local z,A,B=x.R,x.G,x.B
+local C=math.max(z,A,B)
+local F=math.min(z,A,B)
+local G=C-F
+
+local H=0
+if G~=0 then
+if C==z then
+H=(A-B)/G%6
+elseif C==A then
+H=(B-z)/G+2
+else
+H=(z-A)/G+4
+end
+H=H*60
+else
+H=0
+end
+
+local J=(C==0)and 0 or(G/C)
+local L=C
 
 return{
-h=math.floor(J+0.5),
-s=L,
-b=M,
+h=math.floor(H+0.5),
+s=J,
+b=L,
 }
 end
 
-function u.GetPerceivedBrightness(z)
-local A=z.R
-local B=z.G
-local C=z.B
-return 0.299*A+0.587*B+0.114*C
+function r.GetPerceivedBrightness(x)
+local z=x.R
+local A=x.G
+local B=x.B
+return 0.299*z+0.587*A+0.114*B
 end
 
-function u.GetTextColorForHSB(z,A)
-local B=u.Color3ToHSB(z)local
-C, F, G=B.h, B.s, B.b
-if u.GetPerceivedBrightness(z)>(A or 0.5)then
-return Color3.fromHSV(C/360,0,0.05)
+function r.GetTextColorForHSB(x,z)
+local A=r.Color3ToHSB(x)local
+B, C, F=A.h, A.s, A.b
+if r.GetPerceivedBrightness(x)>(z or 0.5)then
+return Color3.fromHSV(B/360,0,0.05)
 else
-return Color3.fromHSV(C/360,0,0.98)
+return Color3.fromHSV(B/360,0,0.98)
 end
 end
 
-function u.GetAverageColor(z)
-local A,B,C=0,0,0
-local F=z.Color.Keypoints
-for G,H in ipairs(F)do
+function r.GetAverageColor(x)
+local z,A,B=0,0,0
+local C=x.Color.Keypoints
+for F,G in ipairs(C)do
 
-A=A+H.Value.R
-B=B+H.Value.G
-C=C+H.Value.B
+z=z+G.Value.R
+A=A+G.Value.G
+B=B+G.Value.B
 end
-local G=#F
-return Color3.new(A/G,B/G,C/G)
+local F=#C
+return Color3.new(z/F,A/F,B/F)
 end
 
-function u.GenerateUniqueID(z)
+function r.GenerateUniqueID(x)
 return h:GenerateGUID(false)
 end
 
-function u.OnThemeChange(z,A)
-if typeof(A)~="function"then
+function r.OnThemeChange(x,z)
+if typeof(z)~="function"then
 return
 end
 
-local B=h:GenerateGUID(false)
-u.ThemeChangeCallbacks[B]=A
+local A=h:GenerateGUID(false)
+r.ThemeChangeCallbacks[A]=z
 
 return{
 Disconnect=function()
-u.ThemeChangeCallbacks[B]=nil
+r.ThemeChangeCallbacks[A]=nil
 end,
 }
 end
 
-function u.AddColor(z,A,B,C)
-C=math.clamp(C or 1,0,1)
-if typeof(B)=="string"then B=Color3.fromHex(B)end
+function r.AddColor(x,z,A,B)
+B=math.clamp(B or 1,0,1)
+if typeof(A)=="string"then A=Color3.fromHex(A)end
 
-return function(F)
-local G
-if typeof(A)=="string"and string.sub(A,1,1)~="#"then
-G=u.GetThemeProperty(A,F)
-elseif typeof(A)=="string"then
-G=Color3.fromHex(A)
+return function(C)
+local F
+if typeof(z)=="string"and string.sub(z,1,1)~="#"then
+F=r.GetThemeProperty(z,C)
+elseif typeof(z)=="string"then
+F=Color3.fromHex(z)
 else
-G=A
+F=z
 end
 
-if not G or typeof(G)~="Color3"then
+if not F or typeof(F)~="Color3"then
 return nil
 end
 
 return Color3.new(
-math.clamp(G.R+B.R*C,0,1),
-math.clamp(G.G+B.G*C,0,1),
-math.clamp(G.B+B.B*C,0,1)
+math.clamp(F.R+A.R*B,0,1),
+math.clamp(F.G+A.G*B,0,1),
+math.clamp(F.B+A.B*B,0,1)
 )
 end
 end
 
-return u end function a.d()
+return r end function a.e()
 
 local b={}
 
@@ -1368,8 +1640,8 @@ end
 
 
 
-return b end function a.e()
-local b=a.load'c'
+return b end function a.f()
+local b=a.load'd'
 local d=b.New
 local e=b.Tween
 
@@ -1708,7 +1980,7 @@ end
 return h
 end
 
-return f end function a.f()
+return f end function a.g()
 
 
 
@@ -1991,7 +2263,7 @@ Copy=au,
 end
 
 
-return X end function a.g()
+return X end function a.h()
 
 
 
@@ -2077,7 +2349,7 @@ Copy=CopyLink,
 }
 end
 
-return ac end function a.h()
+return ac end function a.i()
 
 
 
@@ -2129,7 +2401,7 @@ Copy=CopyLink
 end
 
 
-return aa end function a.i()
+return aa end function a.j()
 
 
 
@@ -2190,7 +2462,7 @@ Copy=copyLink
 }
 end
 
-return aa end function a.j()
+return aa end function a.k()
 
 
 
@@ -2200,32 +2472,32 @@ Name="Platoboost",
 Icon="rbxassetid://75920162824531",
 Args={"ServiceId","Secret"},
 
-New=a.load'f'.New
+New=a.load'g'.New
 },
 pandadevelopment={
 Name="Panda Development",
 Icon="panda",
 Args={"ServiceId"},
 
-New=a.load'g'.New
+New=a.load'h'.New
 },
 luarmor={
 Name="Luarmor",
 Icon="rbxassetid://130918283130165",
 Args={"ScriptId","Discord"},
 
-New=a.load'h'.New
+New=a.load'i'.New
 },
 junkiedevelopment={
 Name="Junkie Development",
 Icon="rbxassetid://106310347705078",
 Args={"ServiceId","ApiKey","Provider"},
 
-New=a.load'i'.New
+New=a.load'j'.New
 },
 
 
-}end function a.k()
+}end function a.l()
 
 
 
@@ -2260,11 +2532,11 @@ return[[
         "concurrently": "^9.2.0"
     }
 }
-]]end function a.l()
+]]end function a.m()
 
 local aa={}
 
-local ab=a.load'c'
+local ab=a.load'd'
 local ac=ab.New
 local ad=ab.Tween
 
@@ -2393,11 +2665,11 @@ end)
 return aq
 end
 
-return aa end function a.m()
+return aa end function a.n()
 
 local aa={}
 
-local ab=a.load'c'
+local ab=a.load'd'
 local ac=ab.New local ad=
 ab.Tween
 
@@ -2528,8 +2800,8 @@ return aq
 end
 
 
-return aa end function a.n()
-local aa=a.load'c'
+return aa end function a.o()
+local aa=a.load'd'
 local ab=aa.New
 local ac=aa.Tween
 
@@ -2712,19 +2984,19 @@ end
 return aj
 end
 
-return ad end function a.o()
+return ad end function a.p()
 
 local aa={}
 
-local ab=a.load'c'
+local ab=a.load'd'
 local ac=ab.New
 local ad=ab.Tween
 
-local ae=a.load'l'.New
-local af=a.load'm'.New
+local ae=a.load'm'.New
+local af=a.load'n'.New
 
 function aa.new(ag,ah,ai,aj)
-local ak=a.load'n'
+local ak=a.load'o'
 local al=ak.Create(true,"Popup",ag.Window,ag.WindUI,ag.WindUI.ScreenGui.KeySystem)
 
 local am={}
@@ -3244,7 +3516,7 @@ d.Position=UDim2.new(1,0,0.5,0)
 al:Open()
 end
 
-return aa end function a.p()
+return aa end function a.q()
 
 
 
@@ -3266,18 +3538,18 @@ local ab=aa(game:GetService"Workspace").CurrentCamera.ViewportSize.Y
 return map(ab,0,2560,8,56)
 end
 
-return{viewportPointToWorld,getOffset}end function a.q()
+return{viewportPointToWorld,getOffset}end function a.r()
 
 
 
 local aa=(cloneref or clonereference or function(aa)return aa end)
 
 
-local ab=a.load'c'
+local ab=a.load'd'
 local ac=ab.New
 
 
-local ad,ae=unpack(a.load'p')
+local ad,ae=unpack(a.load'q')
 local af=Instance.new("Folder",aa(game:GetService"Workspace").CurrentCamera)
 
 
@@ -3413,11 +3685,11 @@ ah.Frame=ak
 ah.Model=aj
 
 return ah
-end end function a.r()
+end end function a.s()
 
 
-local aa=a.load'c'
-local ab=a.load'q'
+local aa=a.load'd'
+local ab=a.load'r'
 
 local ac=aa.New
 
@@ -3537,7 +3809,7 @@ ae.SetVisibility=af.SetVisibility
 end
 
 return ae,af
-end end function a.s()
+end end function a.t()
 
 
 
@@ -3545,9 +3817,9 @@ local aa=(cloneref or clonereference or function(aa)return aa end)
 
 
 local ab={
-AcrylicBlur=a.load'q',
+AcrylicBlur=a.load'r',
 
-AcrylicPaint=a.load'r',
+AcrylicPaint=a.load's',
 }
 
 function ab.init()
@@ -3594,11 +3866,11 @@ registerDefaults()
 ab.Enable()
 end
 
-return ab end function a.t()
+return ab end function a.u()
 
 local aa={}
 
-local ab=a.load'c'
+local ab=a.load'd'
 local ac=ab.New
 local ad=ab.Tween
 
@@ -3616,7 +3888,7 @@ Buttons=ae.Buttons,
 IconSize=22,
 }
 
-local ah=a.load'n'
+local ah=a.load'o'
 local ai=ah.Create(true,"Popup",ae.WindUI.Window,ae.WindUI,af)
 
 local aj=200
@@ -3907,7 +4179,7 @@ PaddingBottom=UDim.new(0,24),
 
 
 
-local av=a.load'l'.New
+local av=a.load'm'.New
 
 for aw,ax in next,ag.Buttons do
 av(ax.Title,ax.Icon,ax.Callback,ax.Variant,at,ai,nil,nil,ax.Color)
@@ -3925,7 +4197,7 @@ ad(aw,0.42,{Scale=1},Enum.EasingStyle.Back,Enum.EasingDirection.Out):Play()
 return ag
 end
 
-return aa end function a.u()
+return aa end function a.v()
 return function(aa,ab)
 return{
 Dark={
@@ -3957,10 +4229,10 @@ ElementBorderTransparency=0.5,
 
 }
 
-end end function a.v()
+end end function a.w()
 local aa={}
 
-local ab=a.load'c'
+local ab=a.load'd'
 local ac=ab.New local ad=
 ab.Tween
 
@@ -4059,7 +4331,7 @@ al,
 return am
 end
 
-return aa end function a.w()
+return aa end function a.x()
 
 local aa={}
 
@@ -4068,7 +4340,7 @@ local ab=(cloneref or clonereference or function(ab)return ab end)
 
 local ac=ab(game:GetService"UserInputService")
 
-local ad=a.load'c'
+local ad=a.load'd'
 local ae=ad.New local af=
 ad.Tween
 
@@ -4236,10 +4508,10 @@ return ak
 end
 
 
-return aa end function a.x()
+return aa end function a.y()
 local aa={}
 
-local ab=a.load'c'
+local ab=a.load'd'
 local ac=ab.New
 local ad=ab.Tween
 
@@ -4394,7 +4666,7 @@ end)
 return ah
 end
 
-return aa end function a.y()
+return aa end function a.z()
 
 local aa=(cloneref or clonereference or function(aa)return aa end)
 
@@ -4815,10 +5087,10 @@ function ae.GetConfig(af,ag)
 return ae.Configs[ag]
 end
 
-return ae end function a.z()
+return ae end function a.A()
 local aa={}
 
-local ab=a.load'c'
+local ab=a.load'd'
 local ac=ab.New
 local ad=ab.Tween
 
@@ -5086,10 +5358,10 @@ end
 
 
 
-return aa end function a.A()
+return aa end function a.B()
 local aa={}
 
-local ab=a.load'c'
+local ab=a.load'd'
 local ac=ab.New
 local ad=ab.Tween
 
@@ -5248,9 +5520,9 @@ end
 
 
 
-return aa end function a.B()
+return aa end function a.C()
 game:GetService"ReplicatedStorage"
-local aa=a.load'c'
+local aa=a.load'd'
 local ab=aa.New
 local ac=aa.NewRoundFrame
 local ad=aa.Tween
@@ -5980,14 +6252,14 @@ end
 
 
 return ag
-end end function a.C()
+end end function a.D()
 
-local aa=a.load'c'
+local aa=a.load'd'
 local ab=aa.New
 
 local ac={}
 
-local ad=a.load'l'.New
+local ad=a.load'm'.New
 
 function ac.New(ae,af)
 af.Hover=false
@@ -6002,7 +6274,7 @@ Desc=af.Desc or nil,
 
 Locked=af.Locked or false,
 }
-local ah=a.load'B'(af)
+local ah=a.load'C'(af)
 
 ag.ParagraphFrame=ah
 if af.Buttons and#af.Buttons>0 then
@@ -6030,11 +6302,11 @@ return ag.__type,ag
 
 end
 
-return ac end function a.D()
+return ac end function a.E()
 local aa=game:GetService"Players"
 local ab=game:GetService"RunService"
 
-local ac=a.load'c'
+local ac=a.load'd'
 local ad=ac.New
 
 local ae=aa.LocalPlayer
@@ -6105,7 +6377,7 @@ Window=ai.Window,
 ElementTable=ao,
 }
 
-local aq=a.load'B'(ap)
+local aq=a.load'C'(ap)
 aq.UIElements.Container.Size=UDim2.new(1,0,0,0)
 aq.UIElements.Container.TitleFrame.Visible=false
 
@@ -6321,9 +6593,9 @@ end
 return ao.__type,ao
 end
 
-return ag end function a.E()
+return ag end function a.F()
 
-local aa=a.load'c'
+local aa=a.load'd'
 
 local ab={}
 
@@ -6346,7 +6618,7 @@ UIElements={},
 
 local af=true
 
-ae.ButtonFrame=a.load'B'{
+ae.ButtonFrame=a.load'C'{
 Title=ae.Title,
 Desc=ae.Desc,
 Parent=ad.Parent,
@@ -6414,11 +6686,11 @@ end)
 return ae.__type,ae
 end
 
-return ab end function a.F()
+return ab end function a.G()
 
 local aa={}
 
-local ab=a.load'c'
+local ab=a.load'd'
 local ac=ab.New
 local ad=ab.Tween
 
@@ -6501,7 +6773,7 @@ ImageColor3=Color3.new(0,0,0),
 end
 end
 
-local aq=a.load'B'{
+local aq=a.load'C'{
 Title=an.Title,
 Desc=an.Desc,
 Parent=ak,
@@ -6825,13 +7097,13 @@ an:Set(an.Value,false,true)
 return an.__type,an
 end
 
-return aa end function a.G()
+return aa end function a.H()
 local aa=(cloneref or clonereference or function(aa)return aa end)
 
 local ab=aa(game:GetService"UserInputService")
 local ac=aa(game:GetService"RunService")
 
-local ad=a.load'c'
+local ad=a.load'd'
 local ae=ad.New
 local af=ad.Tween
 
@@ -6926,7 +7198,7 @@ au.Size=UDim2.new(0,ak.IconSize,0,ak.IconSize)
 av=av+ak.IconSize-2
 end
 end
-ak.SliderFrame=a.load'B'{
+ak.SliderFrame=a.load'C'{
 Title=ak.Title,
 Desc=ak.Desc,
 Parent=aj.Parent,
@@ -7024,7 +7296,7 @@ Transparency=0.78,
 local aw
 local ax=ak.UIElements.SliderIcon.Frame.Thumb.UIScale
 if ak.IsTooltip then
-aw=a.load'A'.New(ao,ak.UIElements.SliderIcon.Frame.Thumb,true,"Secondary","Small",false)
+aw=a.load'B'.New(ao,ak.UIElements.SliderIcon.Frame.Thumb,true,"Secondary","Small",false)
 aw.Container.AnchorPoint=Vector2.new(0.5,1)
 aw.Container.Position=UDim2.new(0.5,0,0,-8)
 end
@@ -7179,13 +7451,13 @@ end)
 return ak.__type,ak
 end
 
-return ag end function a.H()
+return ag end function a.I()
 
 local aa=(cloneref or clonereference or function(aa)return aa end)
 
 local ab=aa(game:GetService"UserInputService")
 
-local ac=a.load'c'
+local ac=a.load'd'
 local ad=ac.New local ae=
 ac.Tween
 
@@ -7194,7 +7466,7 @@ UICorner=6,
 UIPadding=8,
 }
 
-local ag=a.load'v'.New
+local ag=a.load'w'.New
 
 function af.New(ah,ai)
 local function NormalizeKeyCode(aj)
@@ -7224,7 +7496,7 @@ table.insert(ak,aj)
 
 local al=true
 
-aj.KeybindFrame=a.load'B'{
+aj.KeybindFrame=a.load'C'{
 Title=aj.Title,
 Desc=aj.Desc,
 Parent=ai.Parent,
@@ -7422,19 +7694,19 @@ end)
 return aj.__type,aj
 end
 
-return af end function a.I()
-local aa=a.load'c'
+return af end function a.J()
+local aa=a.load'd'
 local ab=aa.New local ac=
 aa.Tween
 
 local ad={
 UICorner=8,
 UIPadding=8,
-}local ae=a.load'l'
+}local ae=a.load'm'
 
 
 .New
-local af=a.load'm'.New
+local af=a.load'n'.New
 
 function ad.New(ag,ah)
 local ai={
@@ -7456,7 +7728,7 @@ Width=150,
 
 local aj=true
 
-ai.InputFrame=a.load'B'{
+ai.InputFrame=a.load'C'{
 Title=ai.Title,
 Desc=ai.Desc,
 Parent=ah.Parent,
@@ -7535,8 +7807,8 @@ end
 return ai.__type,ai
 end
 
-return ad end function a.J()
-local aa=a.load'c'
+return ad end function a.K()
+local aa=a.load'd'
 local ab=aa.New
 
 local ad={}
@@ -7562,7 +7834,7 @@ ag
 return"Divider",{__type="Divider",ElementFrame=ah}
 end
 
-return ad end function a.K()
+return ad end function a.L()
 local aa={}
 
 local ab=(cloneref or clonereference or function(ab)
@@ -7575,9 +7847,9 @@ local af=ab(game:GetService"Workspace").CurrentCamera
 
 local ag=workspace.CurrentCamera
 
-local ah=a.load'm'.New
+local ah=a.load'n'.New
 
-local ai=a.load'c'
+local ai=a.load'd'
 local aj=ai.New
 local ak=ai.Tween
 
@@ -8127,7 +8399,7 @@ end
 
 RecalculateCanvasSize()
 RecalculateListSize()
-else a.load'J'
+else a.load'K'
 :New{Parent=am.UIElements.Menu.Frame.ScrollingFrame}
 end
 end
@@ -8271,7 +8543,7 @@ UpdatePosition
 return aq
 end
 
-return aa end function a.L()
+return aa end function a.M()
 
 local aa=(cloneref or clonereference or function(aa)
 return aa
@@ -8281,13 +8553,13 @@ aa(game:GetService"UserInputService")
 aa(game:GetService"Players").LocalPlayer:GetMouse()local ab=
 aa(game:GetService"Workspace").CurrentCamera
 
-local ad=a.load'c'
+local ad=a.load'd'
 local ae=ad.New local af=
 ad.Tween
 
-local ag=a.load'v'.New local ah=a.load'm'
+local ag=a.load'w'.New local ah=a.load'n'
 .New
-local ai=a.load'K'.New local aj=
+local ai=a.load'L'.New local aj=
 
 workspace.CurrentCamera
 
@@ -8333,7 +8605,7 @@ end
 
 local ao=true
 
-an.DropdownFrame=a.load'B'{
+an.DropdownFrame=a.load'C'{
 Title=an.Title,
 Desc=an.Desc,
 Parent=am.Parent,
@@ -8404,7 +8676,7 @@ end
 return an.__type,an
 end
 
-return ak end function a.M()
+return ak end function a.N()
 
 
 
@@ -8577,14 +8849,14 @@ end
 return table.concat(aq)
 end
 
-return aa end function a.N()
+return aa end function a.O()
 local aa={}
 
-local ad=a.load'c'
+local ad=a.load'd'
 local ae=ad.New
 local ag=ad.Tween
 
-local ai=a.load'M'
+local ai=a.load'N'
 
 function aa.New(aj,ak,al,am,an)
 local ao={
@@ -8787,12 +9059,12 @@ return ao
 end
 
 
-return aa end function a.O()
-local aa=a.load'c'local ad=
+return aa end function a.P()
+local aa=a.load'd'local ad=
 aa.New
 
 
-local ae=a.load'N'
+local ae=a.load'O'
 
 local ag={}
 
@@ -8854,8 +9126,8 @@ ak.ElementFrame=am.CodeFrame
 return ak.__type,ak
 end
 
-return ag end function a.P()
-local aa=a.load'c'
+return ag end function a.Q()
+local aa=a.load'd'
 local ad=aa.New local ae=
 aa.Tween
 
@@ -8870,8 +9142,8 @@ local al=aj.RenderStepped
 local am=ak.LocalPlayer
 local an=am:GetMouse()
 
-local ao=a.load'l'.New
-local ap=a.load'm'.New
+local ao=a.load'm'.New
+local ap=a.load'n'.New
 
 local aq={
 UICorner=9,
@@ -8900,7 +9172,7 @@ end
 
 aw:SetHSVFromRGB(aw.Default)
 
-local ax=a.load'n'
+local ax=a.load'o'
 local ay=ax.Create(nil,"Dialog",at,au,at.UIElements.Main.Main)
 
 aw.ColorpickerFrame=ay
@@ -9498,7 +9770,7 @@ local au=true
 
 
 
-at.ColorpickerFrame=a.load'B'{
+at.ColorpickerFrame=a.load'C'{
 Title=at.Title,
 Desc=at.Desc,
 Parent=as.Parent,
@@ -9569,8 +9841,8 @@ end)
 return at.__type,at
 end
 
-return aq end function a.Q()
-local aa=a.load'c'
+return aq end function a.R()
+local aa=a.load'd'
 local ad=aa.New
 local ae=aa.Tween
 
@@ -9898,9 +10170,9 @@ end)
 return ak.__type,ak
 end
 
-return ag end function a.R()
+return ag end function a.S()
 
-local aa=a.load'c'
+local aa=a.load'd'
 local ad=aa.New
 
 local ae={}
@@ -9915,8 +10187,8 @@ BackgroundTransparency=1,
 return"Space",{__type="Space",ElementFrame=aj}
 end
 
-return ae end function a.S()
-local aa=a.load'c'
+return ae end function a.T()
+local aa=a.load'd'
 local ad=aa.New
 
 local ae={}
@@ -9974,8 +10246,8 @@ end
 return aj.__type,aj
 end
 
-return ae end function a.T()
-local aa=a.load'c'
+return ae end function a.U()
+local aa=a.load'd'
 local ad=aa.New
 
 local ae={}
@@ -10059,8 +10331,8 @@ ai.Tab
 return aj.__type,aj
 end
 
-return ae end function a.U()
-local aa=a.load'c'
+return ae end function a.V()
+local aa=a.load'd'
 local ad=aa.New
 
 local ae={}
@@ -10158,8 +10430,8 @@ end
 return aj.__type,aj
 end
 
-return ae end function a.V()
-local aa=a.load'c'
+return ae end function a.W()
+local aa=a.load'd'
 local ad=aa.New
 
 local ae={}
@@ -10244,26 +10516,26 @@ ai.Tab
 return aj.__type,aj
 end
 
-return ae end function a.W()
+return ae end function a.X()
 return{
 Elements={
-Paragraph=a.load'C',
-PlayerInfo=a.load'D',
-Button=a.load'E',
-Toggle=a.load'F',
-Slider=a.load'G',
-Keybind=a.load'H',
-Input=a.load'I',
-Dropdown=a.load'L',
-Code=a.load'O',
-Colorpicker=a.load'P',
-Section=a.load'Q',
-Divider=a.load'J',
-Space=a.load'R',
-Image=a.load'S',
-Group=a.load'T',
-HStack=a.load'U',
-VStack=a.load'V',
+Paragraph=a.load'D',
+PlayerInfo=a.load'E',
+Button=a.load'F',
+Toggle=a.load'G',
+Slider=a.load'H',
+Keybind=a.load'I',
+Input=a.load'J',
+Dropdown=a.load'M',
+Code=a.load'P',
+Colorpicker=a.load'Q',
+Section=a.load'R',
+Divider=a.load'K',
+Space=a.load'S',
+Image=a.load'T',
+Group=a.load'U',
+HStack=a.load'V',
+VStack=a.load'W',
 
 },
 Load=function(aa,ad,ae,ag,ai,aj,ak,al,am)
@@ -10431,7 +10703,7 @@ end
 end
 end
 end,
-}end function a.X()
+}end function a.Y()
 
 local aa=(cloneref or clonereference or function(aa)
 return aa
@@ -10442,11 +10714,11 @@ local ad=game:GetService"Players"
 aa(game:GetService"UserInputService")
 local ae=ad.LocalPlayer:GetMouse()
 
-local ag=a.load'c'
+local ag=a.load'd'
 local ai=ag.New
 
-local aj=a.load'A'.New
-local ak=a.load'w'.New
+local aj=a.load'B'.New
+local ak=a.load'x'.New
 
 
 
@@ -10931,7 +11203,7 @@ end
 
 
 
-local az=a.load'W'
+local az=a.load'X'
 
 az.Load(
 ao,
@@ -11170,16 +11442,16 @@ al.OnChangeFunc(an)
 end
 end
 
-return al end function a.Y()
+return al end function a.Z()
 
 local aa={}
 
 
-local ad=a.load'c'
+local ad=a.load'd'
 local ae=ad.New
 local ag=ad.Tween
 
-local ai=a.load'X'
+local ai=a.load'Y'
 
 function aa.New(aj,ak,al,am,an)
 local ao={
@@ -11347,7 +11619,7 @@ return ao
 end
 
 
-return aa end function a.Z()
+return aa end function a._()
 return{
 Tab="table-of-contents",
 Paragraph="type",
@@ -11359,7 +11631,7 @@ Input="text-cursor-input",
 Dropdown="chevrons-up-down",
 Code="terminal",
 Colorpicker="palette",
-}end function a._()
+}end function a.aa()
 local aa=(cloneref or clonereference or function(aa)
 return aa
 end)
@@ -11371,7 +11643,7 @@ Margin=8,
 Padding=9,
 }
 
-local ae=a.load'c'
+local ae=a.load'd'
 local ag=ae.New
 local ai=ae.Tween
 
@@ -11383,7 +11655,7 @@ Radius=22,
 Width=400,
 MaxHeight=380,
 
-Icons=a.load'Z',
+Icons=a.load'_',
 }
 
 local an=ag("TextBox",{
@@ -11894,7 +12166,7 @@ end)
 return am
 end
 
-return ad end function a.aa()
+return ad end function a.ab()
 
 
 
@@ -11909,19 +12181,19 @@ local ai=aa(game:GetService"GuiService")
 
 local aj=workspace.CurrentCamera
 
-local ak=a.load's'
+local ak=a.load't'
 
-local al=a.load'c'
+local al=a.load'd'
 local am=al.New
 local an=al.Tween
 
 
-local ao=a.load'v'.New
-local ap=a.load'l'.New
-local aq=a.load'w'.New
-local ar=a.load'x'
+local ao=a.load'w'.New
+local ap=a.load'm'.New
+local aq=a.load'x'.New
+local ar=a.load'y'
 
-local as=a.load'y'
+local as=a.load'z'
 
 
 
@@ -13194,7 +13466,7 @@ end
 
 
 
-au.OpenButtonMain=a.load'z'.New(au)
+au.OpenButtonMain=a.load'A'.New(au)
 
 task.spawn(function()
 if au.Icon then
@@ -13719,8 +13991,8 @@ if au.OpenButton and typeof(au.OpenButton)=="table"then
 au:EditOpenButton(au.OpenButton)
 end
 
-local B=a.load'X'
-local C=a.load'Y'
+local B=a.load'Y'
+local C=a.load'Z'
 local F=B.Init(au,at.WindUI,at.WindUI.TooltipGui)
 F:OnChange(function(G)
 au.CurrentTab=G
@@ -13801,7 +14073,7 @@ H,
 return J
 end
 
-local G=a.load'n'
+local G=a.load'o'
 function au.Dialog(H,J)
 local L={
 Title=J.Title or"Dialog",
@@ -14180,7 +14452,7 @@ end)
 
 
 if not au.HideSearchBar then
-local O=a.load'_'
+local O=a.load'aa'
 local P=false
 
 
@@ -14269,9 +14541,9 @@ end
 
 
 return au
-end end function a.ab()
+end end function a.ac()
 
-local aa=a.load'c'
+local aa=a.load'd'
 local ad=aa.New
 local ae=aa.Tween
 
@@ -14467,9 +14739,9 @@ local aa={
 Window=nil,
 Theme=nil,
 StartedAt=os.clock(),
-Creator=a.load'c',
-LocalizationModule=a.load'd',
-NotificationModule=a.load'e',
+Creator=a.load'd',
+LocalizationModule=a.load'e',
+NotificationModule=a.load'f',
 Themes=nil,
 Transparent=false,
 
@@ -14480,7 +14752,7 @@ UIScale=1,
 ConfigManager=nil,
 Version="0.0.0",
 
-Services=a.load'j',
+Services=a.load'k',
 
 OnThemeChangeFunction=nil,
 
@@ -14501,12 +14773,12 @@ local aj=ad(game:GetService"RunService")
 
 local ak=ag.LocalPlayer or nil
 
-local al=ae:JSONDecode(a.load'k')
+local al=ae:JSONDecode(a.load'l')
 if al then
 aa.Version=al.version
 end
 
-local am=a.load'o'
+local am=a.load'p'
 local an=aa.Creator
 
 local ao=an.New
@@ -14514,7 +14786,7 @@ local ao=an.New
 
 
 
-local ap=a.load's'
+local ap=a.load't'
 
 local aq=protectgui or(syn and syn.protect_gui)or function()end
 
@@ -14723,10 +14995,10 @@ end
 
 function aa.Popup(au,av)
 av.WindUI=aa
-return a.load't'.new(av,aa.ScreenGui.Popups)
+return a.load'u'.new(av,aa.ScreenGui.Popups)
 end
 
-aa.Themes=a.load'u'(aa,an)
+aa.Themes=a.load'v'(aa,an)
 
 an.Themes=aa.Themes
 
@@ -14767,7 +15039,7 @@ end)
 end
 
 local function CreateWindowWithIntro(au,av)
-local aw=a.load'aa'
+local aw=a.load'ab'
 
 if not aj:IsStudio()and writefile then
 if not isfolder"WindUI"then
@@ -14796,7 +15068,7 @@ if az==true then
 az={}
 end
 if type(az)=="table"and az.Enabled~=false then
-av.Intro=a.load'ab'.new({
+av.Intro=a.load'ac'.new({
 Title=az.Title or au.Title,
 Icon=az.Icon or au.Icon,
 IconThemed=au.IconThemed,

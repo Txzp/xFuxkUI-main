@@ -11,8 +11,6 @@ local ReplicatedStorage = cloneref(game:GetService("ReplicatedStorage"))
 
 local RenderStepped = RunService.Heartbeat
 
-local IconsURL = "https://raw.githubusercontent.com/Footagesus/Icons/main/Main-v2.lua"
-
 local function CreateFallbackIcons()
 	local fallback = {}
 	local placeholder = "rbxasset://textures/ui/GuiImagePlaceholder.png"
@@ -52,44 +50,7 @@ elseif RunService:IsStudio() or not writefile then
 	Icons = CreateFallbackIcons()
 else
 	local success, result = pcall(function()
-		local cachePath = "WindUI/Temp/assets/.Icons-Main-v2.lua"
-		local cacheTimePath = cachePath .. ".time"
-		local cacheLifetime = 6 * 60 * 60
-		local source
-
-		local cacheReadSuccess, cachedSource = pcall(function()
-			if isfile and readfile and isfile(cachePath) and isfile(cacheTimePath) then
-				local cachedAt = tonumber(readfile(cacheTimePath))
-				if cachedAt and os.time() >= cachedAt and os.time() - cachedAt < cacheLifetime then
-					return readfile(cachePath)
-				end
-			end
-		end)
-		if cacheReadSuccess then
-			source = cachedSource
-		end
-
-		if not source then
-			source = game.HttpGetAsync and game:HttpGetAsync(IconsURL) or HttpService:GetAsync(IconsURL)
-
-			pcall(function()
-				if isfolder and makefolder then
-					if not isfolder("WindUI") then
-						makefolder("WindUI")
-					end
-					if not isfolder("WindUI/Temp") then
-						makefolder("WindUI/Temp")
-					end
-					if not isfolder("WindUI/Temp/assets") then
-						makefolder("WindUI/Temp/assets")
-					end
-					writefile(cachePath, source)
-					writefile(cacheTimePath, tostring(os.time()))
-				end
-			end)
-		end
-
-		return loadstring(source)()
+		return require("./IconPacks")
 	end)
 	if success and result then
 		Icons = result
