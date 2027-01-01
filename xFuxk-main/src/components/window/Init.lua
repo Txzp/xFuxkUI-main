@@ -2415,7 +2415,10 @@ return function(Config)
 
 	-- Restore the user's saved look. Never let it stop the window from loading.
 	if Window.Settings then
-		local Success, Error = pcall(Window.Settings.Apply, Window.Settings)
+		local Success, Error = pcall(function()
+			Window.Settings:Apply()
+			Window.Settings:ApplyLanguage()
+		end)
 		if not Success then
 			warn("[ WindUI.Settings ] " .. tostring(Error))
 		end

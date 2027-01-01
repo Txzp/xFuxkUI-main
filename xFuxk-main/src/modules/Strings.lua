@@ -24,6 +24,10 @@ local Translations = {
 		["Yes, Close"] = "Sí, cerrar",
 		["Search"] = "Buscar",
 		["Loading..."] = "Cargando...",
+		["Change language"] = "Cambiar idioma",
+		["LanguageContent"] = "El idioma se aplica a todo el hub. Pulsa Reiniciar para aplicarlo ahora, o Más tarde para la próxima vez.",
+		["Later"] = "Más tarde",
+		["Restart"] = "Reiniciar",
 	},
 	uk = {
 		["Settings"] = "Налаштування",
@@ -41,15 +45,24 @@ local Translations = {
 		["Yes, Close"] = "Так, закрити",
 		["Search"] = "Пошук",
 		["Loading..."] = "Завантаження...",
+		["Change language"] = "Змінити мову",
+		["LanguageContent"] = "Мова застосовується до всього хабу. Натисніть «Перезапустити», щоб застосувати зараз, або «Пізніше» — наступного разу.",
+		["Later"] = "Пізніше",
+		["Restart"] = "Перезапустити",
 	},
 }
 Translations.es["CloseContent"] = "Tus ajustes quedan guardados. Ejecuta el script de nuevo cuando quieras volver."
 
 local English = {
+	["LanguageContent"] = "The language applies to the whole hub. Restart to apply it now, or Later to use it next time.",
 	["CloseContent"] = "Your settings stay saved. Run the script again whenever you want it back.",
 }
 
-local Bound = setmetatable({}, { __mode = "k" })
+local Bound = {}
+
+function Strings.IsBound(Object)
+	return Bound[Object] ~= nil
+end
 
 function Strings.Get(Key)
 	local Table = Translations[Strings.Language]
@@ -58,6 +71,11 @@ end
 
 -- Keeps the object's text in the current language.
 function Strings.Bind(Object, Key, Suffix)
+	if not Bound[Object] then
+		Object.Destroying:Connect(function()
+			Bound[Object] = nil
+		end)
+	end
 	Bound[Object] = { Key, Suffix or "" }
 	Object.Text = Strings.Get(Key) .. (Suffix or "")
 end

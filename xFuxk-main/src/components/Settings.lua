@@ -11,6 +11,7 @@ local HttpService = cloneref(game:GetService("HttpService"))
 local UserInputService = cloneref(game:GetService("UserInputService"))
 
 local Strings = require("../modules/Strings")
+local Translator = require("../modules/Translator")
 local DialogModule = require("./window/Dialog")
 local NotificationModule = require("./Notification")
 
@@ -190,21 +191,56 @@ function SettingsModule.new(Window, WindUI, Config)
 	local ScriptLanguage = Creator.Language
 	local AppliedLanguage
 
+	Translator.Custom = Config.Translations or {}
+	Translator.Auto = Config.AutoTranslate ~= false
+	Translator.Skip = {}
+	for _, Value in next, { Config.Title, Config.Author } do
+		Translator.Skip[Value] = true
+	end
+
+	-- Separate from Apply: a newly picked language waits for Restart or the next run.
+	function Settings:ApplyLanguage()
+		local Language = State.Custom and State.Language or nil
+		if Language == AppliedLanguage then
+			return
+		end
+		AppliedLanguage = Language
+		Strings.Set(Language or "en")
+		WindUI:SetLanguage(Language or ScriptLanguage)
+		Creator.Language = Language or ScriptLanguage
+		Translator.Set(Language, { WindUI.ScreenGui, WindUI.NotificationGui, WindUI.DropdownGui, WindUI.TooltipGui })
+	end
+
+	local function AskRestart()
+		Settings:Close()
+		Window:Dialog({
+			Title = Strings.Get("Change language"),
+			Content = Strings.Get("LanguageContent"),
+			Buttons = {
+				{ Title = Strings.Get("Later"), Variant = "Secondary" },
+				{
+					Title = Strings.Get("Restart"),
+					Variant = "Primary",
+					Callback = function()
+						-- A script that can rebuild itself passes Config.OnRestart.
+						if Config.OnRestart then
+							Window:Destroy()
+							Config.OnRestart()
+						else
+							Settings:ApplyLanguage()
+						end
+					end,
+				},
+			},
+		})
+	end
+
 	function Settings:Apply()
 		local Custom = State.Custom
 		WindUI:SetTheme(Custom and State.Theme or DefaultTheme)
 		Window:SetZoom(Custom and State.Zoom / 100 or 1)
 		Window:SetOpacity(Custom and State.Opacity / 100 or 1)
 		NotificationModule.SoundEnabled = Custom and State.Sound
-
-		-- Switches live, so nothing needs to be re-executed.
-		local Language = Custom and State.Language or nil
-		if Language ~= AppliedLanguage then
-			AppliedLanguage = Language
-			Strings.Set(Language or "en")
-			WindUI:SetLanguage(Language or ScriptLanguage)
-			Creator.Language = Language or ScriptLanguage
-		end
 	end
 
 	local function Changed()
@@ -351,7 +387,7 @@ function SettingsModule.new(Window, WindUI, Config)
 
 		-- Dropdowns: a button that unfolds its choices below the row.
 		local Lists = {}
-		local function Choices(Key, Order, Items, Field, Default)
+		local function Choices(Key, Order, Items, Field, Default, OnPick)
 			local Frame = TranslatedRow(Key, Order)
 			local List = New("Frame", {
 				Size = UDim2.new(1, 0, 0, #Items * 30 - 4),
@@ -392,6 +428,9 @@ function SettingsModule.new(Window, WindUI, Config)
 					Show(Item[1])
 					List.Visible = false
 					Changed()
+					if OnPick then
+						OnPick(Item[1])
+					end
 				end)
 				Strings.Bind(Option, Item[2])
 				Option.LayoutOrder = Index
@@ -406,7 +445,11 @@ function SettingsModule.new(Window, WindUI, Config)
 		for _, Language in next, Strings.Languages do
 			table.insert(Languages, { Language.Code, Language.Name })
 		end
-		Choices("Language", 5, Languages, "Language", "en")
+		Choices("Language", 5, Languages, "Language", "en", function(Code)
+			if Code ~= (AppliedLanguage or "en") then
+				AskRestart()
+			end
+		end)
 
 		local SoundRow = TranslatedRow("Notification sound", 7)
 		SoundRow:FindFirstChildOfClass("TextLabel").Size = UDim2.new(1, -48, 1, 0)
@@ -425,6 +468,7 @@ function SettingsModule.new(Window, WindUI, Config)
 			State.Custom = Value
 			Options.Visible = Value
 			Changed()
+			Settings:ApplyLanguage()
 		end)
 
 		local Header = New("Frame", {

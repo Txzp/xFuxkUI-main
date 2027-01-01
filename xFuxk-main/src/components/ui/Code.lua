@@ -172,6 +172,7 @@ function Code.New(Code, Title, Parent, Callback, UIScale)
     })
     
     CodeModule.CodeFrame = CodeFrame
+    ScrollingFrame:SetAttribute("NoTranslate", true)
     
     Creator.AddSignal(TextLabel:GetPropertyChangedSignal("TextBounds"), function()
         ScrollingFrame.Size = UDim2.new(1,0,0,(TextLabel.TextBounds.Y/(UIScale or 1)) + ((CodeModule.Padding+3)*2))

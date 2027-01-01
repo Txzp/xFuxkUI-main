@@ -258,6 +258,8 @@ function Element:New(Config)
 		}),
 	})
 
+	Row:SetAttribute("NoTranslate", true) -- names and ids stay private
+
 	local GapCount = math.max(VisibleColumns - 1, 0)
 	if InfoColumn then
 		InfoColumn.Size = UDim2.new(1, -FixedWidth - GapCount * ColumnGap, 0, 0)

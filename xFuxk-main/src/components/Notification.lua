@@ -12,57 +12,10 @@ local NotificationModule = {
     NotificationIndex = 0,
     Notifications = {},
     SoundEnabled = false,
-    SoundId = nil, -- a script can set its own with Config.NotificationSound
+    SoundId = "rbxassetid://128187340772806", -- override with Config.NotificationSound
 }
 
 local Sound
-local ChimeId
-
--- Roblox ships almost no built-in sounds, so the chime is generated once and
--- loaded as a local asset.
-local function GetChime()
-    if ChimeId then
-        return ChimeId
-    end
-    ChimeId = "rbxasset://sounds/volume_slider.ogg" -- fallback
-    pcall(function()
-        local GetAsset = getcustomasset or getsynasset
-        local Rate, Length = 22050, 0.42
-        local function Number(Value, Bytes)
-            local Result = {}
-            for Index = 1, Bytes do
-                Result[Index] = string.char(Value % 256)
-                Value = math.floor(Value / 256)
-            end
-            return table.concat(Result)
-        end
-
-        local Samples = {}
-        for Index = 0, math.floor(Rate * Length) - 1 do
-            local Time = Index / Rate
-            local Value = 0
-            -- Two short notes: A5 then E6.
-            for _, Note in next, { { 880, 0 }, { 1318.5, 0.09 } } do
-                local Since = Time - Note[2]
-                if Since >= 0 then
-                    local Envelope = math.min(Since / 0.005, 1) * math.exp(-Since * 11)
-                    Value = Value + math.sin(2 * math.pi * Note[1] * Since) * Envelope * 0.4
-                end
-            end
-            Samples[#Samples + 1] = Number(math.floor(math.clamp(Value, -1, 1) * 32767) % 65536, 2)
-        end
-        local Data = table.concat(Samples)
-
-        if not isfolder("WindUI") then
-            makefolder("WindUI")
-        end
-        writefile("WindUI/.notification.wav", "RIFF" .. Number(36 + #Data, 4) .. "WAVEfmt "
-            .. Number(16, 4) .. Number(1, 2) .. Number(1, 2) .. Number(Rate, 4) .. Number(Rate * 2, 4)
-            .. Number(2, 2) .. Number(16, 2) .. "data" .. Number(#Data, 4) .. Data)
-        ChimeId = GetAsset("WindUI/.notification.wav")
-    end)
-    return ChimeId
-end
 
 function NotificationModule.PlaySound()
     pcall(function()
@@ -72,9 +25,9 @@ function NotificationModule.PlaySound()
             Sound.Volume = 1
             Sound.Parent = game:GetService("SoundService")
         end
-        Sound.SoundId = NotificationModule.SoundId or GetChime()
+        Sound.SoundId = NotificationModule.SoundId
         Sound.TimePosition = 0
-        Sound:Play()
+        game:GetService("SoundService"):PlayLocalSound(Sound)
     end)
 end
 
