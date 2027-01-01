@@ -165,6 +165,8 @@ return function(Config)
 					math.clamp(SizeData.width, Window.MinSize.X, Window.MaxSize.X),
 					math.clamp(SizeData.height, Window.MinSize.Y, Window.MaxSize.Y)
 				)
+				-- The size on screen is size x scale, so the scale is kept too.
+				Window.SavedScale = SizeData.scale
 			end
 
 			-- Reselected by Tab.lua once the script creates that tab.
@@ -1288,7 +1290,7 @@ return function(Config)
 			local baseWidth = mainFrame.AbsoluteSize.X / currentScale
 			local baseHeight = mainFrame.AbsoluteSize.Y / currentScale
 			local fitScale = math.min((right - left) / baseWidth, (bottom - top) / baseHeight, 1)
-			local finalScale = math.clamp(fitScale, 0.3, 1)
+			local finalScale = math.clamp(math.min(fitScale, Window.SavedScale or 1), 0.3, 1)
 
 			if math.abs(finalScale - currentScale) > 0.01 then
 				Window:SetUIScale(finalScale)
@@ -1870,6 +1872,8 @@ return function(Config)
 			Window.DataConfig:Set("windowSize", {
 				width = Window.Size.X.Offset,
 				height = Window.Size.Y.Offset,
+				-- While zoomed the scale belongs to the zoom, so keep the previous one.
+				scale = Window.Zoom == 1 and Config.WindUI.UIScale or Window.SavedScale,
 			})
 		end
 		if not Window.SavedTab and Window.TabModule then

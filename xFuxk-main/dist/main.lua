@@ -13255,6 +13255,8 @@ au.Size=UDim2.fromOffset(
 math.clamp(az.width,au.MinSize.X,au.MaxSize.X),
 math.clamp(az.height,au.MinSize.Y,au.MaxSize.Y)
 )
+
+au.SavedScale=az.scale
 end
 
 
@@ -14378,7 +14380,7 @@ local G=math.max(at.WindUI.UIScaleObj.Scale,0.01)
 local H=z.AbsoluteSize.X/G
 local J=z.AbsoluteSize.Y/G
 local L=math.min((C-A)/H,(F-B)/J,1)
-local M=math.clamp(L,0.3,1)
+local M=math.clamp(math.min(L,au.SavedScale or 1),0.3,1)
 
 if math.abs(M-G)>0.01 then
 au:SetUIScale(M)
@@ -14960,6 +14962,8 @@ if au.Size.X.Scale==0 and au.Size.Y.Scale==0 then
 au.DataConfig:Set("windowSize",{
 width=au.Size.X.Offset,
 height=au.Size.Y.Offset,
+
+scale=au.Zoom==1 and at.WindUI.UIScale or au.SavedScale,
 })
 end
 if not au.SavedTab and au.TabModule then
