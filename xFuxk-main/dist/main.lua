@@ -5337,7 +5337,12 @@ ab.AddSignal(an.TextButton.MouseLeave,function()
 ad(an.TextButton,.1,{BackgroundTransparency=1}):Play()
 end)
 
-local ao=ab.Drag(al)
+local ao=ab.Drag(al,nil,function(ao)
+if not ao and af.SaveData then
+af:SaveData()
+end
+end)
+ag.Container=al
 
 
 function ag.Visible(ap,aq)
@@ -12010,6 +12015,10 @@ ao.ContainerFrame=ao.UIElements.ContainerFrameCanvas
 if ap==1 then
 al:SelectTab(ap)
 end
+if Window.SavedTab==ap then
+Window.SavedTab=nil
+al:SelectTab(ap)
+end
 
 ag.AddSignal(ao.UIElements.Main.MouseButton1Click,function()
 if not ao.Locked then
@@ -13239,6 +13248,17 @@ ay.yScale or 0.5,
 ay.yOffset or 0
 )
 end
+
+local az=au.DataConfig:Get"windowSize"
+if az then
+au.Size=UDim2.fromOffset(
+math.clamp(az.width,au.MinSize.X,au.MaxSize.X),
+math.clamp(az.height,au.MinSize.Y,au.MaxSize.Y)
+)
+end
+
+
+au.SavedTab=au.DataConfig:Get"selectedTab"
 end
 end
 
@@ -14936,6 +14956,24 @@ xOffset=C.X.Offset,
 yScale=C.Y.Scale,
 yOffset=C.Y.Offset,
 })
+if au.Size.X.Scale==0 and au.Size.Y.Scale==0 then
+au.DataConfig:Set("windowSize",{
+width=au.Size.X.Offset,
+height=au.Size.Y.Offset,
+})
+end
+if not au.SavedTab and au.TabModule then
+au.DataConfig:Set("selectedTab",au.TabModule.SelectedTab)
+end
+if au.OpenButtonMain and au.OpenButtonMain.Container then
+local F=au.OpenButtonMain.Container.Position
+au.DataConfig:Set("openButtonPosition",{
+xScale=F.X.Scale,
+xOffset=F.X.Offset,
+yScale=F.Y.Scale,
+yOffset=F.Y.Offset,
+})
+end
 local F=au.DataConfig:Save()
 au.DataDirty=false
 return F
@@ -14983,7 +15021,22 @@ local C=a.load'ab'
 local F=B.Init(au,at.WindUI,at.WindUI.TooltipGui)
 F:OnChange(function(G)
 au.CurrentTab=G
+if au.ConfigManager then
+au.ConfigManager:MarkDirty()
+end
 end)
+
+if au.DataConfig then
+local G=au.DataConfig:Get"openButtonPosition"
+if G and au.OpenButtonMain then
+au.OpenButtonMain.Container.Position=
+UDim2.new(G.xScale,G.xOffset,G.yScale,G.yOffset)
+end
+
+task.delay(3,function()
+au.SavedTab=nil
+end)
+end
 
 au.TabModule=F
 
@@ -15338,6 +15391,9 @@ al.AddSignal(J.Changed,function()
 if J.UserInputState==Enum.UserInputState.End then
 isResizing=false
 ay.Active=false
+if au.ConfigManager then
+au.ConfigManager:MarkDirty()
+end
 
 
 an(ax.ImageLabel,0.17,{ImageTransparency=0.8}):Play()
@@ -15378,6 +15434,9 @@ Size=M,
 },Enum.EasingStyle.Quad,Enum.EasingDirection.Out):Play()
 
 au.Size=M
+if au.ZoomBaseSize then
+au.ZoomBaseSize=M
+end
 end
 end
 end)

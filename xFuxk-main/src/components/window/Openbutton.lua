@@ -173,7 +173,12 @@ function OpenButton.New(Window)
         Tween(Button.TextButton, .1, {BackgroundTransparency = 1}):Play()
     end)
     
-    local DragModule = Creator.Drag(Container)
+    local DragModule = Creator.Drag(Container, nil, function(dragging)
+        if not dragging and Window.SaveData then
+            Window:SaveData()
+        end
+    end)
+    OpenButtonMain.Container = Container
     
     
     function OpenButtonMain:Visible(v)

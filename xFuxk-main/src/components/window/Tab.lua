@@ -392,6 +392,10 @@ Tab.UIElements.ActiveIndicator = Creator.NewRoundFrame(Tab.UICorner, "Squircle",
 	if TabIndex == 1 then
 		TabModule:SelectTab(TabIndex)
 	end
+	if Window.SavedTab == TabIndex then
+		Window.SavedTab = nil
+		TabModule:SelectTab(TabIndex)
+	end
 
 	Creator.AddSignal(Tab.UIElements.Main.MouseButton1Click, function()
 		if not Tab.Locked then

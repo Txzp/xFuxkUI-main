@@ -158,6 +158,17 @@ return function(Config)
 					PositionData.yOffset or 0
 				)
 			end
+
+			local SizeData = Window.DataConfig:Get("windowSize")
+			if SizeData then
+				Window.Size = UDim2.fromOffset(
+					math.clamp(SizeData.width, Window.MinSize.X, Window.MaxSize.X),
+					math.clamp(SizeData.height, Window.MinSize.Y, Window.MaxSize.Y)
+				)
+			end
+
+			-- Reselected by Tab.lua once the script creates that tab.
+			Window.SavedTab = Window.DataConfig:Get("selectedTab")
 		end
 	end
 
@@ -1855,6 +1866,24 @@ return function(Config)
 			yScale = Position.Y.Scale,
 			yOffset = Position.Y.Offset,
 		})
+		if Window.Size.X.Scale == 0 and Window.Size.Y.Scale == 0 then
+			Window.DataConfig:Set("windowSize", {
+				width = Window.Size.X.Offset,
+				height = Window.Size.Y.Offset,
+			})
+		end
+		if not Window.SavedTab and Window.TabModule then
+			Window.DataConfig:Set("selectedTab", Window.TabModule.SelectedTab)
+		end
+		if Window.OpenButtonMain and Window.OpenButtonMain.Container then
+			local Button = Window.OpenButtonMain.Container.Position
+			Window.DataConfig:Set("openButtonPosition", {
+				xScale = Button.X.Scale,
+				xOffset = Button.X.Offset,
+				yScale = Button.Y.Scale,
+				yOffset = Button.Y.Offset,
+			})
+		end
 		local result = Window.DataConfig:Save()
 		Window.DataDirty = false
 		return result
@@ -1902,7 +1931,22 @@ return function(Config)
 	local TabModule = TabModuleMain.Init(Window, Config.WindUI, Config.WindUI.TooltipGui)
 	TabModule:OnChange(function(t)
 		Window.CurrentTab = t
+		if Window.ConfigManager then
+			Window.ConfigManager:MarkDirty()
+		end
 	end)
+
+	if Window.DataConfig then
+		local Button = Window.DataConfig:Get("openButtonPosition")
+		if Button and Window.OpenButtonMain then
+			Window.OpenButtonMain.Container.Position =
+				UDim2.new(Button.xScale, Button.xOffset, Button.yScale, Button.yOffset)
+		end
+		-- A saved tab the script no longer creates must not block new saves.
+		task.delay(3, function()
+			Window.SavedTab = nil
+		end)
+	end
 
 	Window.TabModule = TabModule
 
@@ -2257,6 +2301,9 @@ return function(Config)
 				if input.UserInputState == Enum.UserInputState.End then
 					isResizing = false
 					FullScreenIcon.Active = false
+					if Window.ConfigManager then
+						Window.ConfigManager:MarkDirty()
+					end
 					--Tween(FullScreenIcon, 0.2, {ImageTransparency = 1}):Play()
 					--Tween(FullScreenIcon.ImageLabel, 0.17, {ImageTransparency = 1}):Play()
 					Tween(ResizeHandle.ImageLabel, 0.17, { ImageTransparency = 0.8 }):Play()
@@ -2297,6 +2344,9 @@ return function(Config)
 				}, Enum.EasingStyle.Quad, Enum.EasingDirection.Out):Play()
 
 				Window.Size = newSize
+				if Window.ZoomBaseSize then
+					Window.ZoomBaseSize = newSize
+				end
 			end
 		end
 	end)
