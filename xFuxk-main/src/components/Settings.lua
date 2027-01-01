@@ -8,6 +8,9 @@ end)
 
 local HttpService = cloneref(game:GetService("HttpService"))
 
+local UserInputService = cloneref(game:GetService("UserInputService"))
+
+local Strings = require("../modules/Strings")
 local DialogModule = require("./window/Dialog")
 local NotificationModule = require("./Notification")
 
@@ -15,6 +18,7 @@ local SettingsModule = {}
 
 local WIDTH = 250
 local MIN_ZOOM, MAX_ZOOM, ZOOM_STEP = 50, 150, 10
+local MIN_OPACITY, MAX_OPACITY, OPACITY_STEP = 50, 100, 10
 
 local function GetPath(Config)
 	local Name = tostring(Config.Folder or Config.Title or "UI Library"):gsub("[^%w%-_ ]", "_")
@@ -22,7 +26,7 @@ local function GetPath(Config)
 end
 
 local function Load(Config)
-	local State = { Custom = false, Zoom = 100, Theme = nil, Sound = false }
+	local State = { Custom = false, Zoom = 100, Opacity = 100, Theme = nil, Language = nil, Sound = false }
 	pcall(function()
 		local _, Path = GetPath(Config)
 		if isfile(Path) then
@@ -31,6 +35,13 @@ local function Load(Config)
 			State.Zoom = math.clamp(tonumber(Data.Zoom) or 100, MIN_ZOOM, MAX_ZOOM)
 			State.Theme = (Data.Theme == "Dark" or Data.Theme == "Light") and Data.Theme or nil
 			State.Sound = Data.Sound == true
+			State.Opacity = math.clamp(tonumber(Data.Opacity) or 100, MIN_OPACITY, MAX_OPACITY)
+			for _, Language in next, Strings.Languages do
+				if Data.Language == Language.Code then
+					State.Language = Language.Code
+				end
+			end
+			State.X, State.Y = tonumber(Data.X), tonumber(Data.Y) -- panel position
 		end
 	end)
 	return State
@@ -56,6 +67,15 @@ function SettingsModule.GetTheme(Config)
 	end
 	local State = Load(Config)
 	return State.Custom and State.Theme or nil
+end
+
+-- Also sets the library language early, so the intro is already translated.
+function SettingsModule.GetLoadingText(Config)
+	if Config.Settings ~= false then
+		local State = Load(Config)
+		Strings.Language = State.Custom and State.Language or "en"
+	end
+	return Strings.Get("Loading...")
 end
 
 local function Text(Value, Size, Properties)
@@ -105,6 +125,12 @@ local function Row(Name, Order)
 	}, {
 		Text(Name, 15, { Size = UDim2.new(0.5, 0, 1, 0) }),
 	})
+end
+
+local function TranslatedRow(Key, Order)
+	local Frame = Row(Key, Order)
+	Strings.Bind(Frame:FindFirstChildOfClass("TextLabel"), Key)
+	return Frame
 end
 
 local function Switch(Parent, Value, OnChange)
@@ -161,11 +187,24 @@ function SettingsModule.new(Window, WindUI, Config)
 
 	NotificationModule.SoundId = Config.NotificationSound or NotificationModule.SoundId
 
+	local ScriptLanguage = Creator.Language
+	local AppliedLanguage
+
 	function Settings:Apply()
 		local Custom = State.Custom
 		WindUI:SetTheme(Custom and State.Theme or DefaultTheme)
 		Window:SetZoom(Custom and State.Zoom / 100 or 1)
+		Window:SetOpacity(Custom and State.Opacity / 100 or 1)
 		NotificationModule.SoundEnabled = Custom and State.Sound
+
+		-- Switches live, so nothing needs to be re-executed.
+		local Language = Custom and State.Language or nil
+		if Language ~= AppliedLanguage then
+			AppliedLanguage = Language
+			Strings.Set(Language or "en")
+			WindUI:SetLanguage(Language or ScriptLanguage)
+			Creator.Language = Language or ScriptLanguage
+		end
 	end
 
 	local function Changed()
@@ -173,7 +212,56 @@ function SettingsModule.new(Window, WindUI, Config)
 		Settings:Apply()
 	end
 
+	local DragSignals = {}
+	local function StopDrag()
+		for _, Signal in next, DragSignals do
+			Signal:Disconnect()
+		end
+		table.clear(DragSignals)
+	end
+
+	-- Drag the panel by its header; it reopens where it was left.
+	local function MakeDraggable(Container, Handle, Screen)
+		local Start, Origin
+		table.insert(DragSignals, Handle.InputBegan:Connect(function(Input)
+			if
+				Input.UserInputType == Enum.UserInputType.MouseButton1
+				or Input.UserInputType == Enum.UserInputType.Touch
+			then
+				Start, Origin = Input.Position, Container.Position
+			end
+		end))
+		table.insert(DragSignals, UserInputService.InputChanged:Connect(function(Input)
+			if
+				Start
+				and (
+					Input.UserInputType == Enum.UserInputType.MouseMovement
+					or Input.UserInputType == Enum.UserInputType.Touch
+				)
+			then
+				local Delta = Input.Position - Start
+				local Size = Screen.AbsoluteSize
+				State.X = math.clamp(Origin.X.Offset + Delta.X, WIDTH, math.max(WIDTH, Size.X))
+				State.Y = math.clamp(Origin.Y.Offset + Delta.Y, 0, math.max(0, Size.Y - 60))
+				Container.Position = UDim2.new(0, State.X, 0, State.Y)
+			end
+		end))
+		table.insert(DragSignals, UserInputService.InputEnded:Connect(function(Input)
+			if
+				Start
+				and (
+					Input.UserInputType == Enum.UserInputType.MouseButton1
+					or Input.UserInputType == Enum.UserInputType.Touch
+				)
+			then
+				Start = nil
+				Save(Config, State)
+			end
+		end))
+	end
+
 	function Settings:Close()
+		StopDrag()
 		local Dialog = Settings.Dialog
 		if Dialog then
 			Settings.Dialog = nil
@@ -192,7 +280,16 @@ function SettingsModule.new(Window, WindUI, Config)
 		Main.Size = UDim2.new(0, WIDTH, 0, 0)
 
 		-- Drop down from the settings button, staying on screen.
-		if Anchor then
+		if State.X and State.Y then
+			local Screen = Parent.Parent.AbsoluteSize
+			Container.AnchorPoint = Vector2.new(1, 0)
+			Container.Position = UDim2.new(
+				0,
+				math.clamp(State.X, WIDTH, math.max(WIDTH, Screen.X)),
+				0,
+				math.clamp(State.Y, 0, math.max(0, Screen.Y - 60))
+			)
+		elseif Anchor then
 			local Right = Anchor.AbsolutePosition.X + Anchor.AbsoluteSize.X - Parent.Parent.AbsolutePosition.X
 			local Top = Anchor.AbsolutePosition.Y + Anchor.AbsoluteSize.Y + 8 - Parent.Parent.AbsolutePosition.Y
 			local Screen = Parent.Parent.AbsoluteSize
@@ -201,7 +298,7 @@ function SettingsModule.new(Window, WindUI, Config)
 				0,
 				math.clamp(Right, WIDTH + 8, math.max(WIDTH + 8, Screen.X - 8)),
 				0,
-				math.clamp(Top, 8, math.max(8, Screen.Y - 260))
+				math.clamp(Top, 8, math.max(8, Screen.Y - 380))
 			)
 		end
 
@@ -226,58 +323,92 @@ function SettingsModule.new(Window, WindUI, Config)
 			}),
 		})
 
-		-- Zoom: [+] 100% [-]
-		local ZoomRow = Row("Zoom", 1)
-		local ZoomValue = Text(State.Zoom .. "%", 14, {
-			Size = UDim2.new(0, 52, 1, 0),
-			Position = UDim2.new(1, -28, 0, 0),
-			AnchorPoint = Vector2.new(1, 0),
-			TextXAlignment = "Center",
-		})
-		local function SetZoom(Value)
-			State.Zoom = math.clamp(Value, MIN_ZOOM, MAX_ZOOM)
-			ZoomValue.Text = State.Zoom .. "%"
-			Changed()
-		end
-		Button("+", UDim2.new(0, 28, 0, 26), UDim2.new(1, -80, 0.5, 0), function()
-			SetZoom(State.Zoom + ZOOM_STEP)
-		end).Parent = ZoomRow
-		ZoomValue.Parent = ZoomRow
-		Button("-", UDim2.new(0, 28, 0, 26), UDim2.new(1, 0, 0.5, 0), function()
-			SetZoom(State.Zoom - ZOOM_STEP)
-		end).Parent = ZoomRow
-		ZoomRow.Parent = Options
-
-		-- Theme dropdown
-		local ThemeRow = Row("Theme", 2)
-		local ThemeList = New("Frame", {
-			Size = UDim2.new(1, 0, 0, 30),
-			BackgroundTransparency = 1,
-			Visible = false,
-			LayoutOrder = 3,
-		})
-		local ThemeButton
-		local function CurrentTheme()
-			return State.Theme or DefaultTheme
-		end
-		ThemeButton = Button(CurrentTheme() .. "  v", UDim2.new(0, 108, 0, 26), UDim2.new(1, 0, 0.5, 0), function()
-			ThemeList.Visible = not ThemeList.Visible
-		end)
-		ThemeButton.Parent = ThemeRow
-
-		for Index, Name in next, { "Dark", "Light" } do
-			local Option = Button(Name, UDim2.new(0.5, -4, 1, 0), UDim2.new(Index * 0.5, Index == 1 and -4 or 0, 0.5, 0), function()
-				State.Theme = Name
-				ThemeButton.Text = Name .. "  v"
-				ThemeList.Visible = false
+		-- Steppers: [+] 100% [-]
+		local function Stepper(Key, Order, Field, Min, Max, Step)
+			local Frame = TranslatedRow(Key, Order)
+			local Value = Text(State[Field] .. "%", 14, {
+				Size = UDim2.new(0, 52, 1, 0),
+				Position = UDim2.new(1, -28, 0, 0),
+				AnchorPoint = Vector2.new(1, 0),
+				TextXAlignment = "Center",
+			})
+			local function Set(New)
+				State[Field] = math.clamp(New, Min, Max)
+				Value.Text = State[Field] .. "%"
 				Changed()
-			end)
-			Option.Parent = ThemeList
+			end
+			Button("+", UDim2.new(0, 28, 0, 26), UDim2.new(1, -80, 0.5, 0), function()
+				Set(State[Field] + Step)
+			end).Parent = Frame
+			Value.Parent = Frame
+			Button("-", UDim2.new(0, 28, 0, 26), UDim2.new(1, 0, 0.5, 0), function()
+				Set(State[Field] - Step)
+			end).Parent = Frame
+			Frame.Parent = Options
 		end
-		ThemeRow.Parent = Options
-		ThemeList.Parent = Options
+		Stepper("Zoom", 1, "Zoom", MIN_ZOOM, MAX_ZOOM, ZOOM_STEP)
+		Stepper("Transparency", 2, "Opacity", MIN_OPACITY, MAX_OPACITY, OPACITY_STEP)
 
-		local SoundRow = Row("Notification sound", 4)
+		-- Dropdowns: a button that unfolds its choices below the row.
+		local Lists = {}
+		local function Choices(Key, Order, Items, Field, Default)
+			local Frame = TranslatedRow(Key, Order)
+			local List = New("Frame", {
+				Size = UDim2.new(1, 0, 0, #Items * 30 - 4),
+				BackgroundTransparency = 1,
+				Visible = false,
+				LayoutOrder = Order + 1,
+			}, {
+				New("UIListLayout", {
+					SortOrder = "LayoutOrder",
+					Padding = UDim.new(0, 4),
+				}),
+			})
+			table.insert(Lists, List)
+
+			local Selected
+			Selected = Button("", UDim2.new(0, 108, 0, 26), UDim2.new(1, 0, 0.5, 0), function()
+				local Show = not List.Visible
+				for _, Other in next, Lists do
+					Other.Visible = false
+				end
+				List.Visible = Show
+			end)
+			Selected.Parent = Frame
+
+			local function Show(Value)
+				for _, Item in next, Items do
+					if Item[1] == Value then
+						Strings.Bind(Selected, Item[2], "  v")
+					end
+				end
+			end
+			Selected.Text = tostring(State[Field] or Default) .. "  v" -- themes added by the script
+			Show(State[Field] or Default)
+
+			for Index, Item in next, Items do
+				local Option = Button("", UDim2.new(1, 0, 0, 26), UDim2.new(1, 0, 0, 13), function()
+					State[Field] = Item[1]
+					Show(Item[1])
+					List.Visible = false
+					Changed()
+				end)
+				Strings.Bind(Option, Item[2])
+				Option.LayoutOrder = Index
+				Option.Parent = List
+			end
+			Frame.Parent = Options
+			List.Parent = Options
+		end
+
+		Choices("Theme", 3, { { "Dark", "Dark" }, { "Light", "Light" } }, "Theme", DefaultTheme)
+		local Languages = {}
+		for _, Language in next, Strings.Languages do
+			table.insert(Languages, { Language.Code, Language.Name })
+		end
+		Choices("Language", 5, Languages, "Language", "en")
+
+		local SoundRow = TranslatedRow("Notification sound", 7)
 		SoundRow:FindFirstChildOfClass("TextLabel").Size = UDim2.new(1, -48, 1, 0)
 		Switch(SoundRow, State.Sound, function(Value)
 			State.Sound = Value
@@ -288,7 +419,7 @@ function SettingsModule.new(Window, WindUI, Config)
 		end)
 		SoundRow.Parent = Options
 
-		local CustomRow = Row("Custom settings", 2)
+		local CustomRow = TranslatedRow("Custom settings", 2)
 		CustomRow:FindFirstChildOfClass("TextLabel").Size = UDim2.new(1, -48, 1, 0)
 		Switch(CustomRow, State.Custom, function(Value)
 			State.Custom = Value
@@ -306,6 +437,11 @@ function SettingsModule.new(Window, WindUI, Config)
 				FontFace = Font.new(Creator.Font, Enum.FontWeight.SemiBold),
 			}),
 		})
+		local Title = Header:FindFirstChildOfClass("TextLabel")
+		Strings.Bind(Title, "Settings")
+		Title.Active = true
+		MakeDraggable(Container, Title, Parent.Parent)
+
 		Button("x", UDim2.new(0, 24, 0, 24), UDim2.new(1, 0, 0.5, 0), function()
 			Settings:Close()
 		end).Parent = Header

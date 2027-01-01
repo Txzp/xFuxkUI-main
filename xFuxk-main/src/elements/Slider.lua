@@ -190,7 +190,9 @@ function Element:New(Config)
                 CornerRadius = UDim.new(0, 7),
             }),
             New("UIStroke", {
-                Color = Color3.fromRGB(185, 190, 200),
+                ThemeTag = {
+                    Color = "Text",
+                },
                 Thickness = 1,
                 Transparency = 0.78,
             }),

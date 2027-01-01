@@ -77,6 +77,7 @@ return function(Creator)
         SliderKnob = Color3.fromRGB(255, 255, 255),
         SliderBox = Color3.fromRGB(28, 28, 28),
         NotificationAccent = Color3.fromRGB(248, 249, 252),
+        BorderTrace = Color3.fromRGB(190, 194, 202),
 
         Slider = "Primary",
         SliderThumb = "White",

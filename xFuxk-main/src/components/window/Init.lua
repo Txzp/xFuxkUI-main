@@ -631,7 +631,9 @@ return function(Config)
 
 	local BottomDragFrame = Creator.NewRoundFrame(99, "Squircle", {
 		ImageTransparency = 0.8,
-		ImageColor3 = Color3.new(1, 1, 1),
+		ThemeTag = {
+			ImageColor3 = "Text",
+		},
 		Size = UDim2.new(0, 0, 0, 4), -- 200
 		Position = UDim2.new(0.5, 0, 1, 4),
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -743,7 +745,9 @@ return function(Config)
 				}),
 				New("UIStroke", {
 					Name = "BorderStroke",
-					Color = Color3.fromRGB(190, 194, 202),
+					ThemeTag = {
+						Color = "BorderTrace",
+					},
 					Thickness = 1.25,
 					Transparency = 0.2,
 				}, {
@@ -1746,6 +1750,36 @@ return function(Config)
 		--Window.UIElements.MainBar.Background.ImageTransparency = Value and 0.97 or 0.95
 	end
 
+	-- Opacity picked in Settings; 1 restores what the script configured.
+	Window.Opacity = 1
+	function Window:SetOpacity(Value)
+		if Value == Window.Opacity then
+			return
+		end
+		if Window.Opacity == 1 then
+			Window.ScriptLook = { Window.Transparent, Config.WindUI.TransparencyValue }
+		end
+		Window.Opacity = Value
+
+		local Transparent = Window.ScriptLook[1]
+		local Amount = Window.ScriptLook[2]
+		if Value < 1 then
+			Transparent, Amount = true, 1 - Value
+		end
+		Window.Transparent = Transparent
+		Config.WindUI.Transparent = Transparent
+		Config.WindUI.TransparencyValue = Amount
+
+		local Background = Window.UIElements.Main.Background
+		local Target = Transparent and Amount or 0
+		if Background.ImageTransparency < 1 then
+			Background.ImageTransparency = Target
+		end
+		if Window.UIElements.BackgroundGradient then
+			Window.UIElements.BackgroundGradient.ImageTransparency = Target
+		end
+	end
+
 	function Window:LockAll()
 		for _, element in next, Window.AllElements do
 			if element.Lock then
@@ -2170,31 +2204,31 @@ return function(Config)
 			if not Window.IgnoreAlerts then
 				ClickedClose = true
 				--Window:SetToTheCenter()
-Window:Dialog({
-    Title = "Close | Peakx Hub",
-    Content = "Are you sure you want to close the Hub interface?",
-    Buttons = {
-        {
-            Title = "Cancel",
-            Callback = function()
-                ClickedClose = false
-            end,
-            Variant = "Secondary",
-            HideOutline = true,
-        },
-
-        {
-            Title = "Yes, Close",
-            Callback = function()
-                ClickedClose = false
-                Window:Destroy()
-            end,
-            Variant = "Primary",
-            Color = Color3.fromHex("#c8323b"),
-            HideOutline = true,
-        },
-    },
-})
+				local Strings = require("../../modules/Strings")
+				Window:Dialog({
+					Title = Strings.Get("Close Interface"),
+					Content = Strings.Get("CloseContent"),
+					Buttons = {
+						{
+							Title = Strings.Get("Cancel"),
+							Callback = function()
+								ClickedClose = false
+							end,
+							Variant = "Secondary",
+							HideOutline = true,
+						},
+						{
+							Title = Strings.Get("Yes, Close"),
+							Callback = function()
+								ClickedClose = false
+								Window:Destroy()
+							end,
+							Variant = "Primary",
+							Color = Color3.fromHex("#c8323b"),
+							HideOutline = true,
+						},
+					},
+				})
 			else
 				Window:Destroy()
 			end
@@ -2348,6 +2382,11 @@ Window:Dialog({
 		-- end, 996)
 
 		local SearchLabel = CreateLabel("Search", nil, Window.UIElements.SideBarContainer, true)
+		for _, Child in next, SearchLabel:GetDescendants() do
+			if Child:IsA("TextLabel") and Child.Text == "Search" then
+				require("../../modules/Strings").Bind(Child, "Search")
+			end
+		end
 		SearchLabel.Size = UDim2.new(1, -Window.UIPadding / 2, 0, 39)
 		SearchLabel.Position = UDim2.new(0, Window.UIPadding / 2, 0,--[[Window.UIPadding/2]] 0)
 

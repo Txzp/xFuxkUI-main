@@ -336,7 +336,7 @@ local function CreateWindowWithIntro(Config, State)
 			Title = IntroConfig.Title or Config.Title,
 			Icon = IntroConfig.Icon or Config.Icon,
 			IconThemed = Config.IconThemed,
-			Text = IntroConfig.Text,
+			Text = IntroConfig.Text or require("src/components/Settings").GetLoadingText(Config),
 			MinTime = IntroConfig.MinTime,
 		}, WindUI.ScreenGui.Popups)
 

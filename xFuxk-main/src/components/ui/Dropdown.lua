@@ -304,7 +304,9 @@ function DropdownMenu.New(Config, Dropdown, Element, CanCallback, Type)
 						AutomaticSize = TabMain.Desc and "Y",
 						ImageTransparency = 1, -- .95
 						Parent = Dropdown.UIElements.Menu.Frame.ScrollingFrame,
-						ImageColor3 = Color3.new(1, 1, 1),
+						ThemeTag = {
+							ImageColor3 = "Text",
+						},
 						Active = not TabMain.Locked,
 					},
 					{
